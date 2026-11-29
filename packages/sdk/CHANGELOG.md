@@ -1,5 +1,11 @@
 # @kite-01/sdk
 
+## 2.5.0
+
+### Minor Changes
+
+- 3672eff: `quotes.create` takes `currency` and `price` as well as an exact `amount`, and `transfers.getByPayinAddress` finds a transfer by its pay-in address.
+
 ## 2.4.0
 
 ### Minor Changes
