@@ -1,14 +1,14 @@
-import { Elysia } from "elysia";
-import express from "express";
-import Fastify from "fastify";
-import { Hono } from "hono";
+import { options, paymentFor, stubKite, type StubKite } from "./stub";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { x402 as elysia } from "../src/elysia";
+import { x402 as nextMiddleware, withX402 } from "../src/next";
 import { x402 as forExpress } from "../src/express";
 import { x402 as forFastify } from "../src/fastify";
+import { x402 as elysia } from "../src/elysia";
 import { x402 as hono } from "../src/hono";
-import { x402 as nextMiddleware, withX402 } from "../src/next";
-import { options, paymentFor, stubKite, type StubKite } from "./stub";
+import { Elysia } from "elysia";
+import { Hono } from "hono";
+import express from "express";
+import Fastify from "fastify";
 
 let kite: StubKite;
 
@@ -23,7 +23,6 @@ beforeEach(() => {
   kite = stubKite();
 });
 
-/** An unpaid request gets the 402; paying it runs the route with PAYMENT-RESPONSE. */
 const expectWired = async (
   send: (headers?: HeadersInit) => Response | Promise<Response>,
 ) => {
@@ -42,7 +41,6 @@ const url = "http://localhost/post";
 describe("adapters", () => {
   it("hono", async () => {
     const app = new Hono().get("/post", hono(options), (c) => c.text("post"));
-
     await expectWired((headers) => app.request(url, { headers }));
   });
 
@@ -56,7 +54,6 @@ describe("adapters", () => {
 
   it("next route handler", async () => {
     const GET = withX402(options, () => new Response("post"));
-
     await expectWired((headers) => GET(new Request(url, { headers }), {}));
   });
 
@@ -64,7 +61,9 @@ describe("adapters", () => {
     const middleware = nextMiddleware(options);
     const route = async (headers?: HeadersInit) => {
       const response = await middleware(new Request(url, { headers }));
-      if (response.headers.get("x-middleware-next") !== "1") return response;
+      if (response.headers.get("x-middleware-next") !== "1") {
+        return response;
+      }
 
       return new Response("post", { headers: response.headers });
     };
@@ -76,6 +75,7 @@ describe("adapters", () => {
     const app = express().get("/post", forExpress(options), (_req, res) => {
       res.send("post");
     });
+
     const server = app.listen(0);
     const { port } = server.address() as { port: number };
 
@@ -100,6 +100,7 @@ describe("adapters", () => {
         url: "/post",
         headers: Object.fromEntries(new Headers(headers)),
       });
+
       return new Response(response.body, {
         status: response.statusCode,
         headers: response.headers as Record<string, string>,

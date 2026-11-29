@@ -1,5 +1,5 @@
-import { decodePaymentResponseHeader } from "@x402/core/http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { decodePaymentResponseHeader } from "@x402/core/http";
 import { x402 } from "../src";
 import {
   conflict,
@@ -170,6 +170,7 @@ describe("x402", () => {
     expect(offersOf(response).accepts.map((a) => a.network)).toEqual([
       "eip155:84532",
     ]);
+
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Fees exceed"));
   });
 

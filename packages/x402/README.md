@@ -11,17 +11,17 @@ npm install @kite-01/x402
 ```ts
 const options = {
   baseUrl: "https://pay.example.com",
+  price: 0.05,
   auth: {
     apiKeyId: process.env.KITE_API_KEY_ID,
     privateKey: process.env.KITE_PRIVATE_KEY,
   },
-  price: 0.05,
 };
 ```
 
 - `baseUrl`: your Kite server. There's no default; anyone can run their own.
-- `auth`: passed to `@kite-01/sdk`'s `Kite`. The API key needs the `x402` and `quotes:write` scopes.
 - `price`: USD per request. Only chains that settle in their USD stablecoin are offered, so 0.05 USD is 0.05 of that token. Chains that settle in anything else are skipped. If Kite's fees on a chain are more than the price, that chain is dropped with a warning the first time the route is priced.
+- `auth`: passed to `@kite-01/sdk`'s `Kite`. The API key needs the `x402` and `quotes:write` scopes.
 - `free(request)`: return `true` to let a request through without paying. By default every request is charged.
 - `settled`: where settled payments are recorded (see below).
 

@@ -1,15 +1,13 @@
-import { KiteError } from "@kite-01/sdk";
 import {
   decodePaymentRequiredHeader,
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
+import { KiteError } from "@kite-01/sdk";
 import { vi } from "vitest";
 
-const token = (id: string, address: string, decimals: number) => ({
-  id,
-  address,
-  decimals,
-});
+const token = (id: string, address: string, decimals: number) => {
+  return { id, address, decimals };
+};
 
 const chains = [
   {
@@ -34,8 +32,11 @@ const chains = [
 
 export const options = {
   baseUrl: "https://kite.test/",
-  auth: { apiKeyId: "key", privateKey: "secret" },
   price: 0.05,
+  auth: {
+    apiKeyId: "key",
+    privateKey: "secret",
+  },
 };
 
 export const conflict = (message: string) => {
@@ -109,7 +110,6 @@ export const offersOf = (response: Response) => {
   return decodePaymentRequiredHeader(response.headers.get("PAYMENT-REQUIRED")!);
 };
 
-/** Signs nothing: the stubbed Kite accepts any payload. */
 export const paymentFor = (response: Response, network = "stellar:testnet") => {
   const accepted = offersOf(response).accepts.find(
     (offer) => offer.network === network,

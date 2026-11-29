@@ -1,8 +1,7 @@
-import type { preHandlerAsyncHookHandler } from "fastify";
+import { type preHandlerAsyncHookHandler } from "fastify";
 import { x402 as core, type X402Options } from "./index";
 import { body, toRequest } from "./node";
 
-/** A `preHandler` hook. */
 export const x402 = (options: X402Options): preHandlerAsyncHookHandler => {
   const handle = core(options);
 

@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
 import { x402 as core, type X402Options } from "./index";
+import { NextResponse } from "next/server";
 
-/** For `middleware.ts` or `proxy.ts`; pick the paid routes with `config.matcher`. */
 export const x402 = (options: X402Options) => {
   const handle = core(options);
 
@@ -13,7 +12,6 @@ export const x402 = (options: X402Options) => {
   };
 };
 
-/** Wraps an App Router route handler. */
 export const withX402 = <R extends Request, C>(
   options: X402Options,
   handler: (request: R, context: C) => Response | Promise<Response>,
@@ -22,12 +20,15 @@ export const withX402 = <R extends Request, C>(
 
   return async (request: R, context: C) => {
     const result = await handle(request);
-    if (result.response) return result.response;
+    if (result.response) {
+      return result.response;
+    }
 
     const response = await handler(request, context);
     for (const [name, value] of Object.entries(result.headers)) {
       response.headers.set(name, value);
     }
+
     return response;
   };
 };

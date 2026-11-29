@@ -1,4 +1,4 @@
-import type { IncomingHttpHeaders } from "node:http";
+import { type IncomingHttpHeaders } from "node:http";
 
 export const toRequest = (
   method: string,
@@ -7,10 +7,15 @@ export const toRequest = (
 ) => {
   const init = new Headers();
   for (const [name, value] of Object.entries(headers)) {
-    for (const item of [value ?? []].flat()) init.append(name, item);
+    for (const item of [value ?? []].flat()) {
+      init.append(name, item);
+    }
   }
 
-  return new Request(url, { method, headers: init });
+  return new Request(url, {
+    method,
+    headers: init,
+  });
 };
 
 export const body = async (response: Response) => {

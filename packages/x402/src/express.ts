@@ -1,5 +1,5 @@
-import type { RequestHandler } from "express";
 import { x402 as core, type X402Options } from "./index";
+import { type RequestHandler } from "express";
 import { body, toRequest } from "./node";
 
 export const x402 = (options: X402Options): RequestHandler => {

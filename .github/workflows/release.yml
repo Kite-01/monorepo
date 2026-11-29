@@ -44,7 +44,6 @@ jobs:
       - name: Install npm
         run: npm install -g npm@11.15.0
 
-      # pnpm pack turns workspace: dependencies into version ranges; npm publish doesn't.
       - name: Publish
         working-directory: packages/${{ inputs.package }}
         run: |
