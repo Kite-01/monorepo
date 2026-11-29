@@ -1,0 +1,350 @@
+import {
+  Kite,
+  KiteError,
+  type KiteAuth,
+  type X402PaymentRequirements,
+} from "@kite-01/sdk";
+import {
+  decodePaymentSignatureHeader,
+  encodePaymentRequiredHeader,
+  encodePaymentResponseHeader,
+} from "@x402/core/http";
+import type {
+  PaymentPayload,
+  PaymentRequired,
+  PaymentRequirements,
+  SettleResponse,
+} from "@x402/core/types";
+
+/** Where settled transfers are recorded, so each payment unlocks one request. */
+export type SettledStore = {
+  has: (transferId: string) => boolean | Promise<boolean>;
+  add: (transferId: string) => unknown;
+};
+
+export type X402Options = {
+  /** Your Kite server, such as https://pay.example.com */
+  baseUrl: string;
+  /** An API key with the `x402`, `quotes:write` and `Transfer:Read` scopes. */
+  auth: KiteAuth;
+  /** Per request, in `currency`, such as 0.05. */
+  price: number | string;
+  /** Any currency Kite prices payment links in, such as USD or GBP. */
+  currency: string;
+  /** Lets a request through without paying. */
+  free?: (request: Request) => boolean;
+  /** Defaults to an in-memory set. */
+  settled?: SettledStore;
+};
+
+/** Send `response` as it is, or run the route and add `headers` to its response. */
+export type X402Result =
+  | { response: Response; headers?: never }
+  | { headers: Record<string, string>; response?: never };
+
+type Chain = {
+  network: string;
+  chainId: string;
+  asset: string;
+};
+
+type Offer = {
+  transferId: string;
+  requirements: X402PaymentRequirements;
+};
+
+const RestMs = 60_000; // a chain whose quote Kite refuses sits out this long before it's priced again
+
+const json = (status: number, body: unknown, headers: HeadersInit = {}) => {
+  const response = new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+    },
+  });
+
+  for (const [name, value] of new Headers(headers)) {
+    response.headers.set(name, value);
+  }
+
+  return response;
+};
+
+const refused = (error: unknown) => {
+  return error instanceof KiteError && error.status !== undefined;
+};
+
+export const x402 = (options: X402Options) => {
+  const price = String(options.price);
+  if (!/^\d+(\.\d+)?$/.test(price) || Number(price) <= 0) {
+    throw new Error(`price must be a positive amount, got ${price}`);
+  }
+
+  const currency = options.currency.toUpperCase();
+
+  const kite = new Kite({
+    baseUrl: options.baseUrl.replace(/\/$/, ""),
+    auth: options.auth,
+  });
+
+  // tags this route's quotes, so a payment for another price is refused
+  const reference = `x402:${currency}:${price}`;
+  const settled = options.settled ?? new Set<string>();
+  const offers = new Map<string, Promise<Offer>>();
+  const resting = new Map<string, number>();
+
+  let pricing: Promise<Chain[]> | undefined;
+
+  const open = (chain: Chain) => {
+    const opening = (async () => {
+      const { data: quote } = await kite.quotes.create({
+        body: {
+          chainId: chain.chainId,
+          sourceTokenAddress: chain.asset,
+          currency,
+          price,
+          reference,
+        },
+      });
+
+      const { data: transfer } = await kite.x402.pay({
+        body: {
+          quoteId: quote.id,
+        },
+      });
+
+      const { data: requirements } = await kite.x402.requirements({
+        path: {
+          id: transfer.id,
+        },
+      });
+
+      return {
+        transferId: transfer.id,
+        requirements,
+      };
+    })();
+
+    offers.set(chain.network, opening);
+
+    opening.catch((error) => {
+      if (offers.get(chain.network) === opening) {
+        offers.delete(chain.network);
+      }
+
+      if (refused(error)) {
+        resting.set(chain.network, Date.now() + RestMs);
+        console.warn(
+          `[@kite-01/x402] Not offering ${chain.network} for now: ${(error as Error).message}`,
+        );
+      }
+    });
+
+    return opening;
+  };
+
+  const offer = async (chain: Chain): Promise<X402PaymentRequirements> => {
+    if ((resting.get(chain.network) ?? 0) > Date.now()) {
+      throw new Error(`${chain.network} is resting`);
+    }
+
+    const current = offers.get(chain.network);
+    if (!current) {
+      return (await open(chain)).requirements;
+    }
+
+    try {
+      const { transferId } = await current;
+      const { data } = await kite.x402.requirements({
+        path: {
+          id: transferId,
+        },
+      });
+
+      return data;
+    } catch (error) {
+      if (!refused(error)) throw error;
+      if (offers.get(chain.network) === current) {
+        return (await open(chain)).requirements;
+      }
+
+      return offer(chain);
+    }
+  };
+
+  const listChains = async () => {
+    const [{ data: chains }, { data: supported }] = await Promise.all([
+      kite.chains.list(),
+      kite.x402.supported(),
+    ]);
+
+    const x402Chains = chains.data.flatMap((chain): Chain[] => {
+      const token = chain.settlementToken;
+      const accepted = supported.kinds.some(
+        (kind) =>
+          kind.network === chain.caip2Id &&
+          kind.extra?.asset === token?.address,
+      );
+
+      if (!token || !accepted) {
+        return [];
+      }
+
+      return [
+        {
+          network: chain.caip2Id,
+          chainId: chain.id,
+          asset: token.address,
+        },
+      ];
+    });
+
+    if (!x402Chains.length) {
+      throw new Error("This Kite app takes x402 payments on no chain");
+    }
+
+    return x402Chains;
+  };
+
+  const transferFor = async (payTo: string) => {
+    try {
+      const { data } = await kite.transfers.getByPayinAddress({
+        path: {
+          address: payTo,
+        },
+      });
+
+      return data;
+    } catch (error) {
+      if (error instanceof KiteError && error.status === 404) {
+        return undefined;
+      }
+
+      throw error;
+    }
+  };
+
+  const challenge = async (request: Request, error?: string) => {
+    const chains = await pricing!;
+    const accepts = await Promise.allSettled(chains.map(offer));
+    const required: PaymentRequired = {
+      x402Version: 2,
+      ...(error ? { error } : {}),
+      resource: { url: request.url },
+      accepts: accepts.flatMap((result) =>
+        result.status === "fulfilled"
+          ? [result.value as PaymentRequirements]
+          : [],
+      ),
+    };
+
+    if (!required.accepts.length) {
+      throw new Error("No chain has an open x402 offer", {
+        cause: accepts.find((result) => result.status === "rejected")?.reason,
+      });
+    }
+
+    return {
+      response: json(402, required, {
+        "PAYMENT-REQUIRED": encodePaymentRequiredHeader(required),
+      }),
+    };
+  };
+
+  const settle = async (request: Request, payment: PaymentPayload) => {
+    const accepted = payment.accepted;
+    const transfer = await transferFor(accepted.payTo);
+
+    if (transfer?.quote.reference !== reference) {
+      return challenge(request, "This payment isn't for this resource");
+    }
+
+    if (await settled.has(transfer.id)) {
+      return challenge(request, "This payment has already been used");
+    }
+
+    const body = {
+      x402Version: payment.x402Version,
+      paymentPayload: payment,
+      paymentRequirements: accepted,
+    };
+
+    const { data: verified } = await kite.x402.verify({ body });
+    if (!verified.isValid) {
+      return challenge(
+        request,
+        verified.invalidMessage ?? verified.invalidReason ?? "Invalid payment",
+      );
+    }
+
+    let { data: result } = await kite.x402.settle({ body });
+    if (result.errorReason === "settlement_pending") {
+      ({ data: result } = await kite.x402.settle({ body }));
+    }
+
+    const header = {
+      "PAYMENT-RESPONSE": encodePaymentResponseHeader(result as SettleResponse),
+    };
+
+    if (result.errorReason === "settlement_pending") {
+      return {
+        response: json(402, {}, header),
+      };
+    }
+
+    if (!result.success) {
+      return challenge(
+        request,
+        result.errorMessage ?? result.errorReason ?? "Settlement failed",
+      );
+    }
+
+    if (await settled.has(transfer.id)) {
+      return challenge(request, "This payment has already been used");
+    }
+
+    await settled.add(transfer.id);
+
+    return {
+      headers: header,
+    };
+  };
+
+  return async (request: Request): Promise<X402Result> => {
+    if (options.free?.(request)) return { headers: {} };
+    if (!pricing) {
+      pricing = listChains();
+      pricing.catch((error) => {
+        if (error instanceof KiteError) pricing = undefined;
+      });
+    }
+
+    const signature = request.headers.get("PAYMENT-SIGNATURE");
+    if (!signature) {
+      return challenge(request);
+    }
+
+    let payment: PaymentPayload;
+
+    try {
+      payment = decodePaymentSignatureHeader(signature);
+    } catch {
+      return challenge(request, "Invalid PAYMENT-SIGNATURE header");
+    }
+
+    if (payment.x402Version !== 2 || !payment.accepted) {
+      return challenge(request, "Only x402 version 2 payments are accepted");
+    }
+
+    try {
+      return await settle(request, payment);
+    } catch (error) {
+      if (refused(error)) {
+        return challenge(request, (error as Error).message);
+      }
+
+      throw error;
+    }
+  };
+};

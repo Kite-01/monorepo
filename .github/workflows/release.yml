@@ -9,6 +9,7 @@ on:
         type: choice
         options:
           - sdk
+          - x402
 
 permissions:
   contents: read
@@ -45,4 +46,6 @@ jobs:
 
       - name: Publish
         working-directory: packages/${{ inputs.package }}
-        run: npm stage publish
+        run: |
+          pnpm pack --out package.tgz
+          npm stage publish ./package.tgz
