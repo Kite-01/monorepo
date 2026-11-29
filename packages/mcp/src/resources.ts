@@ -1,33 +1,49 @@
-import { KiteError, type Kite } from "@kite-01/sdk";
 import {
   ResourceTemplate,
   type McpServer,
 } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { KiteError, type Kite } from "@kite-01/sdk";
 
 const read = async (uri: URL, request: () => Promise<{ data: unknown }>) => {
   try {
     const { data } = await request();
     const text = JSON.stringify(data);
+
     return {
-      contents: [{ uri: uri.href, mimeType: "application/json", text }],
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "application/json",
+          text,
+        },
+      ],
     };
   } catch (error) {
-    if (!(error instanceof KiteError)) throw error;
+    if (!(error instanceof KiteError)) {
+      throw error;
+    }
+
     throw new Error(`${error.status} ${error.code}: ${error.message}`);
   }
 };
 
-// a key without the scope lists nothing rather than failing resources/list
 const list = async <T>(
   request: () => Promise<{ data: { data: T[] } }>,
   resource: (item: T) => { uri: string; name: string; description?: string },
 ) => {
   try {
     const { data } = await request();
-    return { resources: data.data.map(resource) };
+    return {
+      resources: data.data.map(resource),
+    };
   } catch (error) {
-    if (!(error instanceof KiteError)) throw error;
-    return { resources: [] };
+    if (!(error instanceof KiteError)) {
+      throw error;
+    }
+
+    return {
+      resources: [],
+    };
   }
 };
 
@@ -66,28 +82,45 @@ export const registerResources = (server: McpServer, kite: Kite) => {
         ),
     }),
     { description: "A payment link", mimeType: "application/json" },
-    (uri, { id }) =>
-      read(uri, () => kite.paymentLinks.get({ path: { id: String(id) } })),
+    (uri, { id }) => {
+      return read(uri, () => {
+        return kite.paymentLinks.get({
+          path: {
+            id: String(id),
+          },
+        });
+      });
+    },
   );
 
   server.registerResource(
     "transfer",
     new ResourceTemplate("kite://transfers/{id}", {
-      list: () =>
-        list(
+      list: () => {
+        return list(
           () => kite.transfers.list(),
-          (transfer) => ({
-            uri: `kite://transfers/${transfer.id}`,
-            name: `Transfer ${transfer.id}`,
-            description: transfer.status,
-          }),
-        ),
+          (transfer) => {
+            return {
+              uri: `kite://transfers/${transfer.id}`,
+              name: `Transfer ${transfer.id}`,
+              description: transfer.status,
+            };
+          },
+        );
+      },
     }),
     {
       description: "A transfer, with its quote, timeline and payout",
       mimeType: "application/json",
     },
-    (uri, { id }) =>
-      read(uri, () => kite.transfers.get({ path: { id: String(id) } })),
+    (uri, { id }) => {
+      return read(uri, () => {
+        return kite.transfers.get({
+          path: {
+            id: String(id),
+          },
+        });
+      });
+    },
   );
 };

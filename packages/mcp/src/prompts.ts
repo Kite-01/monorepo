@@ -1,10 +1,16 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 const ask = (text: string) => {
   return {
     messages: [
-      { role: "user" as const, content: { type: "text" as const, text } },
+      {
+        role: "user" as const,
+        content: {
+          type: "text" as const,
+          text,
+        },
+      },
     ],
   };
 };
@@ -22,12 +28,13 @@ export const registerPrompts = (server: McpServer) => {
         reference: z.string().optional().describe("Your order id"),
       },
     },
-    ({ title, amount, currency, reference }) =>
-      ask(
+    ({ title, amount, currency, reference }) => {
+      return ask(
         `Create a Kite payment link titled "${title}" for ${amount} ${currency}` +
           (reference ? ` with reference "${reference}"` : "") +
           ` using payment_links_create. If the currency might not be supported, check payment_links_list_currencies first. Reply with the link's url, the page to send the customer to.`,
-      ),
+      );
+    },
   );
 
   server.registerPrompt(
@@ -35,12 +42,15 @@ export const registerPrompts = (server: McpServer) => {
     {
       title: "Explain a transfer",
       description: "Where a transfer is, and why it failed if it did",
-      argsSchema: { id: z.string().describe("The transfer id") },
+      argsSchema: {
+        id: z.string().describe("The transfer id"),
+      },
     },
-    ({ id }) =>
-      ask(
+    ({ id }) => {
+      return ask(
         `Get Kite transfer ${id} with transfers_get and explain it in plain words: its status, what happened step by step from its timeline, what was quoted, and whether it was paid out or refunded. If it failed or was cancelled, say why and what can be done next.`,
-      ),
+      );
+    },
   );
 
   server.registerPrompt(
@@ -48,11 +58,14 @@ export const registerPrompts = (server: McpServer) => {
     {
       title: "Find an order",
       description: "Find the payment link and transfers for one of your orders",
-      argsSchema: { reference: z.string().describe("Your order id") },
+      argsSchema: {
+        reference: z.string().describe("Your order id"),
+      },
     },
-    ({ reference }) =>
-      ask(
+    ({ reference }) => {
+      return ask(
         `Find what Kite has for order "${reference}": the payment link with payment_links_list and query.reference, and its transfers with transfers_list and query.q. Say whether the order has been paid, and how much and on which chain.`,
-      ),
+      );
+    },
   );
 };

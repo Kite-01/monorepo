@@ -4,5 +4,7 @@ export default defineConfig({
   input: "../../openapi/kite.json",
   output: "src/gen",
   plugins: ["zod"],
-  logs: { file: false },
+  logs: {
+    file: false,
+  },
 });

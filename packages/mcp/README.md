@@ -48,8 +48,6 @@ claude mcp add kite \
   -- npx -y @kite-01/mcp
 ```
 
-Or, to share it with a project, the same block as above under `mcpServers` in `.mcp.json`, with the keys read from your shell: `"KITE_PRIVATE_KEY": "${KITE_PRIVATE_KEY}"`.
-
 ## Tools
 
 Every operation in the Kite API is a tool, named after its SDK method in snake case: `kite.paymentLinks.create` is `payment_links_create`, `kite.transfers.refund` is `transfers_refund`, and so on for apps, API keys, chains, tokens, customers, fees, quotes, transfers, webhooks, x402 and the rest. The [API reference](https://docs.usekite.tech/api-reference) lists them all.

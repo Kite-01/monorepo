@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { registerPrompts } from "../src/prompts";
+import { type Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { connect, id } from "./stub";
 
 let client: Client;

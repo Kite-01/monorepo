@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { KiteError } from "@kite-01/sdk";
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { registerResources } from "../src/resources";
 import { calls, connect, id, kite, link, method, page } from "./stub";
+import { beforeEach, describe, expect, it } from "vitest";
+import { registerResources } from "../src/resources";
+import { type Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { KiteError } from "@kite-01/sdk";
 
 let client: Client;
 
