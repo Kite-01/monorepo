@@ -26,7 +26,7 @@ const options = {
 - `free(request)`: return `true` to let a request through without paying. By default every request is charged.
 - `settled`: where settled payments are recorded (see below).
 
-Create one middleware per route price and currency. Each keeps one open offer per chain and reuses it until Kite stops accepting it, because every new offer opens a transfer, and on NEAR that pays a storage deposit. A payment is accepted for any open offer of your Kite app, so give routes with different prices their own app if a payment for one mustn't unlock another.
+Create one middleware per route price and currency. Each keeps one open offer per chain and reuses it until Kite stops accepting it, because every new offer opens a transfer, and on NEAR that pays a storage deposit. Each offer's quote carries the route's price and currency in its `meta`, and a payment is only accepted for an offer with the same ones. As with any x402 server, routes with the same price and currency accept each other's payments.
 
 ## Hono
 

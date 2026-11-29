@@ -102,6 +102,12 @@ export const x402 = (options: X402Options) => {
           sourceTokenAddress: chain.asset,
           currency,
           price,
+          meta: {
+            x402: {
+              price,
+              currency,
+            },
+          },
         },
       });
 
@@ -253,7 +259,11 @@ export const x402 = (options: X402Options) => {
     const accepted = payment.accepted;
     const transfer = await transferFor(accepted.payTo);
 
-    if (!transfer) {
+    // As x402 servers match a payment's amount to the route's, so another price is refused.
+    const route = transfer?.quote.meta?.x402 as
+      { price?: string; currency?: string } | undefined;
+
+    if (!transfer || route?.price !== price || route.currency !== currency) {
       return challenge(request, "This payment isn't for this resource");
     }
 

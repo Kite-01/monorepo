@@ -61,6 +61,12 @@ describe("x402", () => {
         sourceTokenAddress: "ugnot",
         currency: "USD",
         price: "0.05",
+        meta: {
+          x402: {
+            price: "0.05",
+            currency: "USD",
+          },
+        },
       },
     });
   });
@@ -120,6 +126,41 @@ describe("x402", () => {
       "This payment has already been used",
     );
     expect(kite.x402.settle).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a payment for another price", async () => {
+    const handle = x402(options);
+    const signature = paymentFor(
+      await unpaid(x402({ ...options, price: 0.01 })),
+    );
+
+    const { response } = await paid(handle, signature);
+
+    expect(offersOf(response!).error).toBe(
+      "This payment isn't for this resource",
+    );
+    expect(kite.x402.verify).not.toHaveBeenCalled();
+  });
+
+  it("refuses a payment for the same price in another currency", async () => {
+    const handle = x402(options);
+    const signature = paymentFor(
+      await unpaid(x402({ ...options, currency: "GBP" })),
+    );
+
+    const { response } = await paid(handle, signature);
+
+    expect(offersOf(response!).error).toBe(
+      "This payment isn't for this resource",
+    );
+  });
+
+  it("accepts a payment opened by another instance of the same route", async () => {
+    const signature = paymentFor(await unpaid(x402(options)));
+
+    const result = await paid(x402(options), signature);
+
+    expect(result.headers).toBeDefined();
   });
 
   it("refuses a payment to an address Kite doesn't know", async () => {
