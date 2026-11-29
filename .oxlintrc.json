@@ -9,5 +9,9 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": ["**/dist/**", "packages/sdk/src/gen/**"]
+  "ignorePatterns": [
+    "**/dist/**",
+    "packages/sdk/src/gen/**",
+    "packages/mcp/src/gen/**"
+  ]
 }
