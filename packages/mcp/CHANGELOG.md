@@ -1,5 +1,11 @@
 # @kite-01/mcp
 
+## 0.1.1
+
+### Patch Changes
+
+- 2ecb23a: Publish through npm trusted publishing, with a provenance statement.
+
 ## 0.1.0
 
 ### Minor Changes
