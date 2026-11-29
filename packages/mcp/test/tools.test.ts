@@ -6,7 +6,21 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { operations, registerTools } from "../src/tools";
 
 const id = "5f0e7c5e-8f4c-4a8e-9a39-3d0f3c0b6a11";
-const link = { id, title: "Pro plan", currency: "USD", amount: "49" };
+const link = {
+  id,
+  appId: id,
+  title: "Pro plan",
+  currency: "USD",
+  amount: "49",
+  usage: "OneTime",
+  lineItems: null,
+  reference: "order-1",
+  meta: null,
+  returnUrl: null,
+  createdAt: "2026-11-29T12:00:00.000Z",
+  updatedAt: "2026-11-29T12:00:00.000Z",
+};
+const page = { data: [link], page: 1, pageSize: 20, total: 1 };
 
 let calls: Record<string, Mock>;
 
@@ -87,27 +101,51 @@ describe("tools", () => {
     });
   });
 
+  it("returns structured content matching the output schema", async () => {
+    method("paymentLinks.list").mockResolvedValue({ data: page });
+    const { tools } = await client.listTools();
+    const list = tools.find((tool) => tool.name === "payment_links_list")!;
+
+    const result = await client.callTool({
+      name: "payment_links_list",
+      arguments: {},
+    });
+
+    expect(list.outputSchema!.required).toEqual([
+      "data",
+      "page",
+      "pageSize",
+      "total",
+    ]);
+    expect(result.structuredContent).toEqual(page);
+  });
+
+  it("fails when the API answers with something its schema doesn't allow", async () => {
+    method("paymentLinks.get").mockResolvedValue({ data: { id } });
+
+    const result = await client.callTool({
+      name: "payment_links_get",
+      arguments: { path: { id } },
+    });
+
+    expect(result.isError).toBe(true);
+  });
+
   it("passes path and query through to the SDK", async () => {
-    method("paymentLinks.list").mockResolvedValue({ data: { data: [link] } });
-    method("transfers.get").mockResolvedValue({ data: { id } });
+    method("paymentLinks.list").mockResolvedValue({ data: page });
+    method("paymentLinks.get").mockResolvedValue({ data: link });
 
     const list = await call("payment_links_list", {
       query: { reference: "order-1" },
     });
-    const transfer = await call("transfers_get", { path: { id } });
+    const one = await call("payment_links_get", { path: { id } });
 
     expect(calls["paymentLinks.list"]).toHaveBeenCalledWith({
       query: { reference: "order-1" },
     });
-    expect(list.data).toEqual({ data: [link] });
-    expect(calls["transfers.get"]).toHaveBeenCalledWith({ path: { id } });
-    expect(transfer.data).toEqual({ id });
-  });
-
-  it("returns null for an empty response", async () => {
-    method("chains.list").mockResolvedValue({ data: undefined });
-
-    expect((await call("chains_list")).data).toBeNull();
+    expect(list.data).toEqual(page);
+    expect(calls["paymentLinks.get"]).toHaveBeenCalledWith({ path: { id } });
+    expect(one.data).toEqual(link);
   });
 
   it("rejects input the API would refuse", async () => {

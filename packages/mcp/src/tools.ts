@@ -24,8 +24,18 @@ const snake = (id: string) => {
 
 const json = (data: unknown) => {
   return {
-    content: [{ type: "text" as const, text: JSON.stringify(data ?? null) }],
+    content: [{ type: "text" as const, text: JSON.stringify(data) }],
   };
+};
+
+const structured = (data: object) => {
+  return { ...json(data), structuredContent: data as Record<string, unknown> };
+};
+
+const outputSchema = (operation: Operation) => {
+  const response = generated[`z${pascal(operation.operationId)}Response`];
+  if (operation.operationId !== "paymentLinks.create") return response;
+  return (response as z.ZodObject).extend({ url: z.url() });
 };
 
 const inputSchema = (operation: Operation) => {
@@ -70,6 +80,7 @@ export const registerTools = (
       {
         description: `${operation.summary}: ${operation.method.toUpperCase()} ${operation.path}`,
         inputSchema: inputSchema(operation),
+        outputSchema: outputSchema(operation),
         annotations: {
           readOnlyHint: operation.method === "get",
           destructiveHint: operation.method === "delete",
@@ -77,13 +88,16 @@ export const registerTools = (
       },
       async (options) => {
         try {
-          const { data } = await api[action]!.call(api, options);
-          if (operation.operationId !== "paymentLinks.create")
-            return json(data);
+          const { data } = (await api[action]!.call(api, options)) as {
+            data: object;
+          };
+          if (operation.operationId !== "paymentLinks.create") {
+            return structured(data);
+          }
 
           const { id } = data as { id: string };
-          return json({
-            ...(data as object),
+          return structured({
+            ...data,
             url: new URL(`/pay/${id}`, baseUrl).href,
           });
         } catch (error) {

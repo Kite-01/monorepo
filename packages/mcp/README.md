@@ -54,7 +54,7 @@ Or, to share it with a project, the same block as above under `mcpServers` in `.
 
 Every operation in the Kite API is a tool, named after its SDK method in snake case: `kite.paymentLinks.create` is `payment_links_create`, `kite.transfers.refund` is `transfers_refund`, and so on for apps, API keys, chains, tokens, customers, fees, quotes, transfers, webhooks, x402 and the rest. The [API reference](https://docs.usekite.tech/api-reference) lists them all.
 
-Each tool takes what its SDK method takes, `{ path, query, body }`, and returns the API's JSON. Inputs are checked against the API's own schemas, generated from Kite's OpenAPI spec. `payment_links_create` also returns the link's `url`, its `/pay/<id>` page on your Kite server, to send to the customer.
+Each tool takes what its SDK method takes, `{ path, query, body }`, and returns the API's JSON, both as text and as `structuredContent`. Inputs and outputs are checked against the API's own schemas, generated from Kite's OpenAPI spec, and each tool publishes its output schema so the assistant knows the shape of the answer before calling it. `payment_links_create` also returns the link's `url`, its `/pay/<id>` page on your Kite server, to send to the customer.
 
 Read-only tools are marked as such and deletes as destructive, so clients that ask before running a tool can tell them apart. A refused call comes back as a tool error with Kite's `status`, `code` and `message`.
 
