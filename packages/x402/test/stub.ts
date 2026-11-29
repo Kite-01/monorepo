@@ -43,9 +43,22 @@ export const conflict = (message: string) => {
   return new KiteError(message, 409, "PreconditionFailed");
 };
 
+// What 1 USD buys of each chain's settlement token, as Kite would quote it.
+const rates: Record<string, number> = {
+  stellar: 1,
+  base: 1,
+  gno: 10,
+};
+
+type Quote = {
+  chainId: string;
+  amount: string;
+  reference: string;
+};
+
 export const stubKite = () => {
-  const transfers = new Map<string, { chainId: string; amount: string }>();
-  const quotes = new Map<string, { chainId: string; amount: string }>();
+  const transfers = new Map<string, Quote>();
+  const quotes = new Map<string, Quote>();
 
   const requirements = (id: string) => {
     const transfer = transfers.get(id)!;
@@ -68,8 +81,37 @@ export const stubKite = () => {
     quotes: {
       create: vi.fn(async ({ body }) => {
         const id = `quote-${quotes.size + 1}`;
-        quotes.set(id, body);
+        const chain = chains.find((c) => c.id === body.chainId)!;
+        const amount =
+          Number(body.price) *
+          10 ** chain.settlementToken.decimals *
+          rates[chain.id]!;
+
+        quotes.set(id, {
+          chainId: body.chainId,
+          amount: String(Math.round(amount)),
+          reference: body.reference,
+        });
+
         return { data: { id } };
+      }),
+    },
+    transfers: {
+      getByPayinAddress: vi.fn(async ({ path }) => {
+        const id = path.address.replace(/^pay-/, "");
+        const transfer = transfers.get(id);
+        if (!transfer) {
+          throw new KiteError("Transfer not found", 404, "NotFound");
+        }
+
+        return {
+          data: {
+            id,
+            quote: {
+              reference: transfer.reference,
+            },
+          },
+        };
       }),
     },
     x402: {

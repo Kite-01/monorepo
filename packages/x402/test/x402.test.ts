@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { decodePaymentResponseHeader } from "@x402/core/http";
+import {
+  decodePaymentResponseHeader,
+  encodePaymentSignatureHeader,
+} from "@x402/core/http";
+import { KiteError } from "@kite-01/sdk";
 import { x402 } from "../src";
 import {
   conflict,
@@ -37,7 +41,7 @@ beforeEach(() => {
 });
 
 describe("x402", () => {
-  it("answers an unpaid request with one offer per USD-settled chain", async () => {
+  it("answers an unpaid request with one offer per x402 chain, priced in USD", async () => {
     const response = await unpaid(x402(options));
 
     expect(response.status).toBe(402);
@@ -49,7 +53,17 @@ describe("x402", () => {
     ).toEqual([
       { network: "stellar:testnet", amount: "500000" },
       { network: "eip155:84532", amount: "50000" },
+      { network: "gno:test", amount: "500000" },
     ]);
+    expect(kite.quotes.create).toHaveBeenCalledWith({
+      body: {
+        chainId: "gno",
+        sourceTokenAddress: "ugnot",
+        currency: "USD",
+        price: "0.05",
+        reference: "x402:USD:0.05",
+      },
+    });
   });
 
   it("reuses an open offer, and opens a new one once it stops answering", async () => {
@@ -57,12 +71,12 @@ describe("x402", () => {
 
     const first = offersOf(await unpaid(handle)).accepts;
     expect(offersOf(await unpaid(handle)).accepts).toEqual(first);
-    expect(kite.x402.pay).toHaveBeenCalledTimes(2);
+    expect(kite.x402.pay).toHaveBeenCalledTimes(3);
 
     kite.x402.requirements.mockRejectedValueOnce(conflict("Quote has expired"));
     const third = offersOf(await unpaid(handle)).accepts;
 
-    expect(kite.x402.pay).toHaveBeenCalledTimes(3);
+    expect(kite.x402.pay).toHaveBeenCalledTimes(4);
     expect(third[0]!.payTo).not.toBe(first[0]!.payTo);
     expect(third[1]).toEqual(first[1]);
   });
@@ -106,7 +120,31 @@ describe("x402", () => {
 
     const result = await paid(handle, signature);
 
-    expect(result.response!.status).toBe(402);
+    expect(offersOf(result.response!).error).toBe(
+      "This payment isn't for this resource",
+    );
+    expect(kite.x402.verify).not.toHaveBeenCalled();
+  });
+
+  it("refuses a payment to an address Kite doesn't know", async () => {
+    const handle = x402(options);
+    const [accepted] = offersOf(await unpaid(handle)).accepts;
+    const signature = encodePaymentSignatureHeader({
+      x402Version: 2,
+      accepted: {
+        ...accepted!,
+        payTo: "pay-unknown",
+      },
+      payload: {
+        transaction: "signed",
+      },
+    });
+
+    const { response } = await paid(handle, signature);
+
+    expect(offersOf(response!).error).toBe(
+      "This payment isn't for this resource",
+    );
     expect(kite.x402.verify).not.toHaveBeenCalled();
   });
 
@@ -154,24 +192,35 @@ describe("x402", () => {
     ).toMatchObject({ errorReason: "settlement_pending" });
   });
 
-  it("drops a chain Kite can't price, when the route is first priced", async () => {
+  it("rests a chain Kite can't price for a minute", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     kite.quotes.create.mockRejectedValueOnce(
-      Object.assign(
-        conflict("Fees exceed the amount this payment settles for"),
-        {
-          status: 400,
-        },
+      new KiteError(
+        "Fees exceed the amount this payment settles for",
+        400,
+        "BadRequest",
       ),
     );
 
-    const response = await unpaid(x402(options));
+    const handle = x402(options);
+    const networks = async () => {
+      return offersOf(await unpaid(handle)).accepts.map((a) => a.network);
+    };
 
-    expect(offersOf(response).accepts.map((a) => a.network)).toEqual([
+    expect(await networks()).toEqual(["eip155:84532", "gno:test"]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Fees exceed"));
+    expect(await networks()).toEqual(["eip155:84532", "gno:test"]);
+
+    vi.advanceTimersByTime(60_001);
+
+    expect(await networks()).toEqual([
+      "stellar:testnet",
       "eip155:84532",
+      "gno:test",
     ]);
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Fees exceed"));
+    vi.useRealTimers();
   });
 
   it("lets free() requests through without paying", async () => {

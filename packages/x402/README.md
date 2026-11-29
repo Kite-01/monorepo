@@ -20,12 +20,12 @@ const options = {
 ```
 
 - `baseUrl`: your Kite server. There's no default; anyone can run their own.
-- `price`: USD per request. Only chains that settle in their USD stablecoin are offered, so 0.05 USD is 0.05 of that token. Chains that settle in anything else are skipped. If Kite's fees on a chain are more than the price, that chain is dropped with a warning the first time the route is priced.
-- `auth`: passed to `@kite-01/sdk`'s `Kite`. The API key needs the `x402` and `quotes:write` scopes.
+- `price`: USD per request. It's offered on every chain your Kite app takes x402 payments on, and Kite converts it to each chain's settlement token the way it prices payment links. A chain Kite can't price, for example because its fees are more than the price, is left out for a minute, with a warning.
+- `auth`: passed to `@kite-01/sdk`'s `Kite`. The API key needs the `x402`, `quotes:write` and `Transfer:Read` scopes.
 - `free(request)`: return `true` to let a request through without paying. By default every request is charged.
 - `settled`: where settled payments are recorded (see below).
 
-Create one middleware per route price. Each keeps one open offer per chain and reuses it until Kite stops accepting it, because every new offer opens a transfer, and on NEAR that pays a storage deposit.
+Create one middleware per route price. Each keeps one open offer per chain and reuses it until Kite stops accepting it, because every new offer opens a transfer, and on NEAR that pays a storage deposit. Each offer's quote is tagged with its price, so a payment for a cheaper route is refused. Routes with the same price accept each other's payments.
 
 ## Hono
 
@@ -99,7 +99,7 @@ Bun.serve({
 
 ## Count each payment once
 
-Kite answers `settle` with success again for a payment that has already settled, so clients can retry safely. That would also let one payment unlock the route forever, so each settled payment is recorded and refused the second time. It's recorded by its `payTo`, the pay-in address Kite gives each transfer.
+Kite answers `settle` with success again for a payment that has already settled, so clients can retry safely. That would also let one payment unlock the route forever, so each settled payment is recorded and refused the second time. It's recorded by its transfer, which Kite finds from the payment's `payTo`, so any server sharing the record recognises it.
 
 The record is an in-memory set by default. When several servers share the route, or it should survive restarts, pass anything with `has` and `add`:
 
@@ -107,8 +107,9 @@ The record is an in-memory set by default. When several servers share the route,
 x402({
   ...options,
   settled: {
-    has: async (payTo) => (await redis.sIsMember("x402:settled", payTo)) === 1,
-    add: (payTo) => redis.sAdd("x402:settled", payTo),
+    has: async (transferId) =>
+      (await redis.sIsMember("x402:settled", transferId)) === 1,
+    add: (transferId) => redis.sAdd("x402:settled", transferId),
   },
 });
 ```

@@ -16,16 +16,16 @@ import type {
   SettleResponse,
 } from "@x402/core/types";
 
-/** Where settled payments are recorded, so each unlocks one request. */
+/** Where settled transfers are recorded, so each payment unlocks one request. */
 export type SettledStore = {
-  has: (payTo: string) => boolean | Promise<boolean>;
-  add: (payTo: string) => unknown;
+  has: (transferId: string) => boolean | Promise<boolean>;
+  add: (transferId: string) => unknown;
 };
 
 export type X402Options = {
   /** Your Kite server, such as https://pay.example.com */
   baseUrl: string;
-  /** An API key with the `x402` and `quotes:write` scopes. */
+  /** An API key with the `x402`, `quotes:write` and `Transfer:Read` scopes. */
   auth: KiteAuth;
   /** USD per request, such as 0.05. */
   price: number | string;
@@ -44,7 +44,6 @@ type Chain = {
   network: string;
   chainId: string;
   asset: string;
-  amount: string;
 };
 
 type Offer = {
@@ -52,14 +51,8 @@ type Offer = {
   requirements: X402PaymentRequirements;
 };
 
-const toBaseUnits = (usd: string, decimals: number) => {
-  const [whole, fraction = ""] = usd.split(".");
-  if (fraction.length > decimals) {
-    return null;
-  }
-
-  return BigInt(whole + fraction.padEnd(decimals, "0")).toString();
-};
+// A chain whose quote Kite refuses sits out this long before it's priced again.
+const RestMs = 60_000;
 
 const json = (status: number, body: unknown, headers: HeadersInit = {}) => {
   const response = new Response(JSON.stringify(body), {
@@ -92,8 +85,11 @@ export const x402 = (options: X402Options) => {
     auth: options.auth,
   });
 
+  // Tags this route's quotes, so a payment for another price is refused.
+  const reference = `x402:USD:${usd}`;
   const settled = options.settled ?? new Set<string>();
   const offers = new Map<string, Promise<Offer>>();
+  const resting = new Map<string, number>();
 
   let pricing: Promise<Chain[]> | undefined;
 
@@ -103,7 +99,9 @@ export const x402 = (options: X402Options) => {
         body: {
           chainId: chain.chainId,
           sourceTokenAddress: chain.asset,
-          amount: chain.amount,
+          currency: "USD",
+          price: usd,
+          reference,
         },
       });
 
@@ -127,9 +125,16 @@ export const x402 = (options: X402Options) => {
 
     offers.set(chain.network, opening);
 
-    opening.catch(() => {
+    opening.catch((error) => {
       if (offers.get(chain.network) === opening) {
         offers.delete(chain.network);
+      }
+
+      if (refused(error)) {
+        resting.set(chain.network, Date.now() + RestMs);
+        console.warn(
+          `[@kite-01/x402] Not offering ${chain.network} for now: ${(error as Error).message}`,
+        );
       }
     });
 
@@ -137,6 +142,10 @@ export const x402 = (options: X402Options) => {
   };
 
   const offer = async (chain: Chain): Promise<X402PaymentRequirements> => {
+    if ((resting.get(chain.network) ?? 0) > Date.now()) {
+      throw new Error(`${chain.network} is resting`);
+    }
+
     const current = offers.get(chain.network);
     if (!current) {
       return (await open(chain)).requirements;
@@ -167,19 +176,15 @@ export const x402 = (options: X402Options) => {
       kite.x402.supported(),
     ]);
 
-    const usdChains = chains.data.flatMap((chain): Chain[] => {
+    const x402Chains = chains.data.flatMap((chain): Chain[] => {
       const token = chain.settlementToken;
-      if (!token || token.id !== chain.usdPeggedToken?.id) {
-        return [];
-      }
-
       const accepted = supported.kinds.some(
         (kind) =>
-          kind.network === chain.caip2Id && kind.extra?.asset === token.address,
+          kind.network === chain.caip2Id &&
+          kind.extra?.asset === token?.address,
       );
 
-      const amount = toBaseUnits(usd, token.decimals);
-      if (!accepted || !amount) {
+      if (!token || !accepted) {
         return [];
       }
 
@@ -188,32 +193,33 @@ export const x402 = (options: X402Options) => {
           network: chain.caip2Id,
           chainId: chain.id,
           asset: token.address,
-          amount,
         },
       ];
     });
 
-    const opened = await Promise.allSettled(usdChains.map(open));
-    const priced = usdChains.filter((chain, i) => {
-      const result = opened[i]!;
-      if (result.status === "fulfilled" || !refused(result.reason)) {
-        return true;
-      }
-
-      console.warn(
-        `[@kite-01/x402] Not offering ${chain.network}: ${(result.reason as Error).message}`,
-      );
-
-      return false;
-    });
-
-    if (!priced.length) {
-      throw new Error(
-        `Kite can't price ${usd} USD on any chain this app accepts that settles in a USD stablecoin`,
-      );
+    if (!x402Chains.length) {
+      throw new Error("This Kite app takes x402 payments on no chain");
     }
 
-    return priced;
+    return x402Chains;
+  };
+
+  const transferFor = async (payTo: string) => {
+    try {
+      const { data } = await kite.transfers.getByPayinAddress({
+        path: {
+          address: payTo,
+        },
+      });
+
+      return data;
+    } catch (error) {
+      if (error instanceof KiteError && error.status === 404) {
+        return undefined;
+      }
+
+      throw error;
+    }
   };
 
   const challenge = async (request: Request, error?: string) => {
@@ -245,20 +251,13 @@ export const x402 = (options: X402Options) => {
 
   const settle = async (request: Request, payment: PaymentPayload) => {
     const accepted = payment.accepted;
-    const chain = (await pricing!).find((c) => c.network === accepted.network);
+    const transfer = await transferFor(accepted.payTo);
 
-    if (
-      accepted.scheme !== "exact" ||
-      accepted.asset !== chain?.asset ||
-      accepted.amount !== chain.amount
-    ) {
-      return challenge(
-        request,
-        "The payment doesn't match this resource's price",
-      );
+    if (transfer?.quote.reference !== reference) {
+      return challenge(request, "This payment isn't for this resource");
     }
 
-    if (await settled.has(accepted.payTo)) {
+    if (await settled.has(transfer.id)) {
       return challenge(request, "This payment has already been used");
     }
 
@@ -298,11 +297,11 @@ export const x402 = (options: X402Options) => {
       );
     }
 
-    if (await settled.has(accepted.payTo)) {
+    if (await settled.has(transfer.id)) {
       return challenge(request, "This payment has already been used");
     }
 
-    await settled.add(accepted.payTo);
+    await settled.add(transfer.id);
 
     return {
       headers: header,
