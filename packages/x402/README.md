@@ -12,6 +12,7 @@ npm install @kite-01/x402
 const options = {
   baseUrl: "https://pay.example.com",
   price: 0.05,
+  currency: "USD",
   auth: {
     apiKeyId: process.env.KITE_API_KEY_ID,
     privateKey: process.env.KITE_PRIVATE_KEY,
@@ -20,12 +21,12 @@ const options = {
 ```
 
 - `baseUrl`: your Kite server. There's no default; anyone can run their own.
-- `price`: USD per request. It's offered on every chain your Kite app takes x402 payments on, and Kite converts it to each chain's settlement token the way it prices payment links. A chain Kite can't price, for example because its fees are more than the price, is left out for a minute, with a warning.
+- `price` and `currency`: what each request costs, in any currency Kite prices payment links in (USD, GBP and so on). It's offered on every chain your Kite app takes x402 payments on, and Kite converts it to each chain's settlement token the way it prices payment links. A chain Kite can't price, for example because its fees are more than the price, is left out for a minute, with a warning.
 - `auth`: passed to `@kite-01/sdk`'s `Kite`. The API key needs the `x402`, `quotes:write` and `Transfer:Read` scopes.
 - `free(request)`: return `true` to let a request through without paying. By default every request is charged.
 - `settled`: where settled payments are recorded (see below).
 
-Create one middleware per route price. Each keeps one open offer per chain and reuses it until Kite stops accepting it, because every new offer opens a transfer, and on NEAR that pays a storage deposit. Each offer's quote is tagged with its price, so a payment for a cheaper route is refused. Routes with the same price accept each other's payments.
+Create one middleware per route price and currency. Each keeps one open offer per chain and reuses it until Kite stops accepting it, because every new offer opens a transfer, and on NEAR that pays a storage deposit. Each offer's quote is tagged with its price and currency, so a payment for another route's price is refused. Routes with the same price and currency accept each other's payments.
 
 ## Hono
 

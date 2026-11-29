@@ -33,6 +33,7 @@ const chains = [
 export const options = {
   baseUrl: "https://kite.test/",
   price: 0.05,
+  currency: "USD",
   auth: {
     apiKeyId: "key",
     privateKey: "secret",

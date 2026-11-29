@@ -27,8 +27,10 @@ export type X402Options = {
   baseUrl: string;
   /** An API key with the `x402`, `quotes:write` and `Transfer:Read` scopes. */
   auth: KiteAuth;
-  /** USD per request, such as 0.05. */
+  /** Per request, in `currency`, such as 0.05. */
   price: number | string;
+  /** Any currency Kite prices payment links in, such as USD or GBP. */
+  currency: string;
   /** Lets a request through without paying. */
   free?: (request: Request) => boolean;
   /** Defaults to an in-memory set. */
@@ -75,10 +77,12 @@ const refused = (error: unknown) => {
 };
 
 export const x402 = (options: X402Options) => {
-  const usd = String(options.price);
-  if (!/^\d+(\.\d+)?$/.test(usd) || Number(usd) <= 0) {
-    throw new Error(`price must be a positive USD amount, got ${usd}`);
+  const price = String(options.price);
+  if (!/^\d+(\.\d+)?$/.test(price) || Number(price) <= 0) {
+    throw new Error(`price must be a positive amount, got ${price}`);
   }
+
+  const currency = options.currency.toUpperCase();
 
   const kite = new Kite({
     baseUrl: options.baseUrl.replace(/\/$/, ""),
@@ -86,7 +90,7 @@ export const x402 = (options: X402Options) => {
   });
 
   // Tags this route's quotes, so a payment for another price is refused.
-  const reference = `x402:USD:${usd}`;
+  const reference = `x402:${currency}:${price}`;
   const settled = options.settled ?? new Set<string>();
   const offers = new Map<string, Promise<Offer>>();
   const resting = new Map<string, number>();
@@ -99,8 +103,8 @@ export const x402 = (options: X402Options) => {
         body: {
           chainId: chain.chainId,
           sourceTokenAddress: chain.asset,
-          currency: "USD",
-          price: usd,
+          currency,
+          price,
           reference,
         },
       });
@@ -170,7 +174,7 @@ export const x402 = (options: X402Options) => {
     }
   };
 
-  const price = async () => {
+  const listChains = async () => {
     const [{ data: chains }, { data: supported }] = await Promise.all([
       kite.chains.list(),
       kite.x402.supported(),
@@ -311,7 +315,7 @@ export const x402 = (options: X402Options) => {
   return async (request: Request): Promise<X402Result> => {
     if (options.free?.(request)) return { headers: {} };
     if (!pricing) {
-      pricing = price();
+      pricing = listChains();
       pricing.catch((error) => {
         if (error instanceof KiteError) pricing = undefined;
       });

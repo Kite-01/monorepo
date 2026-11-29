@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 
 describe("x402", () => {
-  it("answers an unpaid request with one offer per x402 chain, priced in USD", async () => {
+  it("answers an unpaid request with one offer per x402 chain", async () => {
     const response = await unpaid(x402(options));
 
     expect(response.status).toBe(402);
@@ -64,6 +64,31 @@ describe("x402", () => {
         reference: "x402:USD:0.05",
       },
     });
+  });
+
+  it("prices and tags offers in the route's currency", async () => {
+    await unpaid(x402({ ...options, currency: "gbp" }));
+
+    expect(kite.quotes.create).toHaveBeenCalledWith({
+      body: expect.objectContaining({
+        currency: "GBP",
+        price: "0.05",
+        reference: "x402:GBP:0.05",
+      }),
+    });
+  });
+
+  it("refuses a payment for the same price in another currency", async () => {
+    const handle = x402(options);
+    const signature = paymentFor(
+      await unpaid(x402({ ...options, currency: "GBP" })),
+    );
+
+    const { response } = await paid(handle, signature);
+
+    expect(offersOf(response!).error).toBe(
+      "This payment isn't for this resource",
+    );
   });
 
   it("reuses an open offer, and opens a new one once it stops answering", async () => {
