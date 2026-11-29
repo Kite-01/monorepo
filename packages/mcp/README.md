@@ -18,8 +18,6 @@ Needs Node 20+.
 | `KITE_ROOT_KEY`    | Instead of an API key: the server's root key        |
 | `KITE_APP_ID`      | Optional, with `KITE_ROOT_KEY`: act as this app     |
 
-What the assistant can do is what the key's scopes allow: give it a key with only the scopes you want it to use.
-
 ### Claude Desktop
 
 Add the server to `claude_desktop_config.json` (Settings → Developer → Edit Config):
@@ -54,18 +52,13 @@ Or, to share it with a project, the same block as above under `mcpServers` in `.
 
 ## Tools
 
-| Tool                  | Calls                      | Scope               |
-| --------------------- | -------------------------- | ------------------- |
-| `create_payment_link` | `kite.paymentLinks.create` | `PaymentLink:Write` |
-| `list_payment_links`  | `kite.paymentLinks.list`   | `PaymentLink:Read`  |
-| `get_payment_link`    | `kite.paymentLinks.get`    | `PaymentLink:Read`  |
-| `list_transfers`      | `kite.transfers.list`      | `Transfer:Read`     |
-| `get_transfer`        | `kite.transfers.get`       | `Transfer:Read`     |
-| `list_chains`         | `kite.chains.list`         | any key             |
+Every operation in the Kite API is a tool, named after its SDK method in snake case: `kite.paymentLinks.create` is `payment_links_create`, `kite.transfers.refund` is `transfers_refund`, and so on for apps, API keys, chains, tokens, customers, fees, quotes, transfers, webhooks, x402 and the rest. The [API reference](https://docs.usekite.tech/api-reference) lists them all.
 
-Each returns the API's JSON. `create_payment_link` also returns the link's `url`, its `/pay/<id>` page on your Kite server, to send to the customer. `list_payment_links` takes a `reference` to find the link for one of your orders.
+Each tool takes what its SDK method takes, `{ path, query, body }`, and returns the API's JSON. Inputs are checked against the API's own schemas, generated from Kite's OpenAPI spec. `payment_links_create` also returns the link's `url`, its `/pay/<id>` page on your Kite server, to send to the customer.
 
-Their inputs are the API's own schemas, generated from Kite's OpenAPI spec. A refused call comes back as a tool error with Kite's `status`, `code` and `message`.
+Read-only tools are marked as such and deletes as destructive, so clients that ask before running a tool can tell them apart. A refused call comes back as a tool error with Kite's `status`, `code` and `message`.
+
+The key's scopes are the only limit on what the assistant can do: with the root key it can do anything, including refunds, deleting apps and creating API keys. Give it an API key with only the scopes you're happy for it to use, such as `PaymentLink:Read` and `Transfer:Read` to look around.
 
 ## License
 

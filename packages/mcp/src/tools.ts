@@ -1,85 +1,97 @@
 import { KiteError, type Kite } from "@kite-01/sdk";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import {
-  zPaymentLinksCreateBody,
-  zPaymentLinksGetPath,
-  zPaymentLinksListQuery,
-  zTransfersGetPath,
-  zTransfersListQuery,
-} from "./gen/zod.gen";
+import { z } from "zod";
+import spec from "../../../openapi/kite.json";
+import * as schemas from "./gen/zod.gen";
+
+type Operation = {
+  operationId: string;
+  summary?: string;
+  parameters?: { in: string; required?: boolean }[];
+};
+
+type Call = (options: object) => Promise<{ data: unknown }>;
+
+const generated = schemas as unknown as Record<string, z.ZodType>;
+
+const pascal = (id: string) => {
+  return id.replace(/(^|\.)(\w)/g, (_, _dot, c: string) => c.toUpperCase());
+};
+
+const snake = (id: string) => {
+  return id.replace(/\./g, "_").replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+};
 
 const json = (data: unknown) => {
-  return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(data ?? null) }],
+  };
 };
 
-const call = async (request: () => Promise<unknown>) => {
-  try {
-    return json(await request());
-  } catch (error) {
-    if (!(error instanceof KiteError)) throw error;
-    const { status, code, message } = error;
-    return { ...json({ status, code, message }), isError: true };
-  }
+const inputSchema = (operation: Operation) => {
+  const name = pascal(operation.operationId);
+  const path = generated[`z${name}Path`];
+  const query = generated[`z${name}Query`];
+  const body = generated[`z${name}Body`];
+  const queryRequired = operation.parameters?.some(
+    (parameter) => parameter.in === "query" && parameter.required,
+  );
+
+  return z.object({
+    ...(path && { path }),
+    ...(query && { query: queryRequired ? query : query.optional() }),
+    ...(body && { body }),
+  });
 };
+
+export const operations = Object.entries(spec.paths).flatMap(
+  ([path, methods]) =>
+    Object.entries(methods as Record<string, Operation>).map(
+      ([method, operation]) => ({ path, method, ...operation }),
+    ),
+);
 
 export const registerTools = (
   server: McpServer,
   kite: Kite,
   baseUrl: string,
 ) => {
-  server.registerTool(
-    "create_payment_link",
-    {
-      description: "Create a payment link. Returns the link and its pay URL.",
-      inputSchema: zPaymentLinksCreateBody.pick({
-        title: true,
-        currency: true,
-        amount: true,
-        reference: true,
-        meta: true,
-        lineItems: true,
-      }),
-    },
-    (body) =>
-      call(async () => {
-        const { data } = await kite.paymentLinks.create({ body });
-        return { ...data, url: new URL(`/pay/${data.id}`, baseUrl).href };
-      }),
-  );
+  for (const operation of operations) {
+    const [group, action] = operation.operationId.split(".") as [
+      string,
+      string,
+    ];
+    const api = (kite as unknown as Record<string, Record<string, Call>>)[
+      group
+    ]!;
 
-  server.registerTool(
-    "list_payment_links",
-    {
-      description: "List payment links, optionally by reference.",
-      inputSchema: zPaymentLinksListQuery,
-    },
-    (query) => call(async () => (await kite.paymentLinks.list({ query })).data),
-  );
+    server.registerTool(
+      snake(operation.operationId),
+      {
+        description: `${operation.summary}: ${operation.method.toUpperCase()} ${operation.path}`,
+        inputSchema: inputSchema(operation),
+        annotations: {
+          readOnlyHint: operation.method === "get",
+          destructiveHint: operation.method === "delete",
+        },
+      },
+      async (options) => {
+        try {
+          const { data } = await api[action]!.call(api, options);
+          if (operation.operationId !== "paymentLinks.create")
+            return json(data);
 
-  server.registerTool(
-    "get_payment_link",
-    { description: "Get a payment link.", inputSchema: zPaymentLinksGetPath },
-    (path) => call(async () => (await kite.paymentLinks.get({ path })).data),
-  );
-
-  server.registerTool(
-    "list_transfers",
-    {
-      description: "List transfers, optionally by status.",
-      inputSchema: zTransfersListQuery,
-    },
-    (query) => call(async () => (await kite.transfers.list({ query })).data),
-  );
-
-  server.registerTool(
-    "get_transfer",
-    { description: "Get a transfer.", inputSchema: zTransfersGetPath },
-    (path) => call(async () => (await kite.transfers.get({ path })).data),
-  );
-
-  server.registerTool(
-    "list_chains",
-    { description: "List the chains Kite accepts payments on." },
-    () => call(async () => (await kite.chains.list()).data),
-  );
+          const { id } = data as { id: string };
+          return json({
+            ...(data as object),
+            url: new URL(`/pay/${id}`, baseUrl).href,
+          });
+        } catch (error) {
+          if (!(error instanceof KiteError)) throw error;
+          const { status, code, message } = error;
+          return { ...json({ status, code, message }), isError: true };
+        }
+      },
+    );
+  }
 };
