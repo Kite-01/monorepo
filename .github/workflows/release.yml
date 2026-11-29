@@ -10,6 +10,7 @@ on:
         options:
           - sdk
           - x402
+          - mcp
 
 permissions:
   contents: read

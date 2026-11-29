@@ -1,0 +1,39 @@
+{
+  "name": "@kite-01/mcp",
+  "version": "0.0.0",
+  "description": "MCP server for the Kite payments API",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kite-01/monorepo.git",
+    "directory": "packages/mcp"
+  },
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "kite-mcp": "./dist/index.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "generate": "openapi-ts",
+    "build": "tsdown",
+    "check": "tsc && tsc -p test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kite-01/sdk": "workspace:^",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
+    "@types/node": "25.9.9"
+  }
+}
