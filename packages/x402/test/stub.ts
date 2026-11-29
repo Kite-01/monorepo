@@ -57,12 +57,13 @@ const rates: Record<string, number> = {
 type Quote = {
   chainId: string;
   amount: string;
-  reference: string;
+  meta?: Record<string, unknown>;
 };
 
 export const stubKite = () => {
   const transfers = new Map<string, Quote>();
   const quotes = new Map<string, Quote>();
+  const references = new Set<string>();
 
   const requirements = (id: string) => {
     const transfer = transfers.get(id)!;
@@ -84,6 +85,12 @@ export const stubKite = () => {
     },
     quotes: {
       create: vi.fn(async ({ body }) => {
+        // Kite keeps quote references unique per app.
+        if (body.reference && references.has(body.reference)) {
+          throw new KiteError("Resource already exists", 409, "Conflict");
+        }
+        references.add(body.reference);
+
         const id = `quote-${quotes.size + 1}`;
         const chain = chains.find((c) => c.id === body.chainId)!;
         const amount =
@@ -94,7 +101,7 @@ export const stubKite = () => {
         quotes.set(id, {
           chainId: body.chainId,
           amount: String(Math.round(amount)),
-          reference: body.reference,
+          meta: body.meta,
         });
 
         return { data: { id } };
@@ -112,7 +119,7 @@ export const stubKite = () => {
           data: {
             id,
             quote: {
-              reference: transfer.reference,
+              meta: transfer.meta ?? null,
             },
           },
         };
