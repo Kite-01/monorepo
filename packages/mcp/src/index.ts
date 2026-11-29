@@ -3,6 +3,8 @@ import { Kite, type KiteAuth } from "@kite-01/sdk";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { version } from "../package.json";
+import { registerPrompts } from "./prompts";
+import { registerResources } from "./resources";
 import { registerTools } from "./tools";
 
 const env = process.env;
@@ -26,5 +28,8 @@ if (!baseUrl || !credentials) {
 }
 
 const server = new McpServer({ name: "kite", version });
-registerTools(server, new Kite({ baseUrl, auth: credentials }), baseUrl);
+const kite = new Kite({ baseUrl, auth: credentials });
+registerTools(server, kite, baseUrl);
+registerResources(server, kite);
+registerPrompts(server);
 await server.connect(new StdioServerTransport());

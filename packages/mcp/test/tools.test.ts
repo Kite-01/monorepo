@@ -1,56 +1,15 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { Kite, KiteError } from "@kite-01/sdk";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { operations, registerTools } from "../src/tools";
-
-const id = "5f0e7c5e-8f4c-4a8e-9a39-3d0f3c0b6a11";
-const link = {
-  id,
-  appId: id,
-  title: "Pro plan",
-  currency: "USD",
-  amount: "49",
-  usage: "OneTime",
-  lineItems: null,
-  reference: "order-1",
-  meta: null,
-  returnUrl: null,
-  createdAt: "2026-11-29T12:00:00.000Z",
-  updatedAt: "2026-11-29T12:00:00.000Z",
-};
-const page = { data: [link], page: 1, pageSize: 20, total: 1 };
-
-let calls: Record<string, Mock>;
-
-const method = (operationId: string) => {
-  return (calls[operationId] ??= vi.fn());
-};
-
-const kite = new Proxy(
-  {},
-  {
-    get: (_, group: string) =>
-      new Proxy(
-        {},
-        { get: (_, action: string) => method(`${group}.${action}`) },
-      ),
-  },
-) as Kite;
+import { calls, connect, id, kite, link, method, page } from "./stub";
 
 let client: Client;
 
 beforeEach(async () => {
-  calls = {};
-  const server = new McpServer({ name: "kite", version: "0.0.0" });
-  registerTools(server, kite, "https://pay.test/");
-
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
-  client = new Client({ name: "test", version: "0.0.0" });
-  await server.connect(serverTransport);
-  await client.connect(clientTransport);
+  client = await connect((server) =>
+    registerTools(server, kite, "https://pay.test/"),
+  );
 });
 
 const call = async (name: string, args: Record<string, unknown> = {}) => {

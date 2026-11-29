@@ -60,6 +60,29 @@ Read-only tools are marked as such and deletes as destructive, so clients that a
 
 The key's scopes are the only limit on what the assistant can do: with the root key it can do anything, including refunds, deleting apps and creating API keys. Give it an API key with only the scopes you're happy for it to use, such as `PaymentLink:Read` and `Transfer:Read` to look around.
 
+## Resources
+
+Data you can attach to a conversation from your client's menu, as JSON, without the assistant calling a tool:
+
+| Resource                    | What it is                                       |
+| --------------------------- | ------------------------------------------------ |
+| `kite://app`                | The app the key belongs to                       |
+| `kite://chains`             | Chains the server takes payments on, with tokens |
+| `kite://payment-links/{id}` | A payment link; the latest are listed by title   |
+| `kite://transfers/{id}`     | A transfer, with its quote, timeline and payout  |
+
+Payment links and transfers the key can't see are left out of the list.
+
+## Prompts
+
+Ready-made requests you pick from your client's menu and fill in:
+
+| Prompt                | Asks                                                                |
+| --------------------- | ------------------------------------------------------------------- |
+| `create_payment_link` | Create a link from a title, amount, currency and optional reference |
+| `explain_transfer`    | Explain where a transfer is, and why it failed if it did            |
+| `find_order`          | Find the payment link and transfers for one of your order ids       |
+
 ## License
 
 [MIT](https://github.com/Kite-01/monorepo/blob/main/LICENSE)
