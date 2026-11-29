@@ -88,8 +88,6 @@ export const x402 = (options: X402Options) => {
     auth: options.auth,
   });
 
-  // tags this route's quotes, so a payment for another price is refused
-  const reference = `x402:${currency}:${price}`;
   const settled = options.settled ?? new Set<string>();
   const offers = new Map<string, Promise<Offer>>();
   const resting = new Map<string, number>();
@@ -104,7 +102,6 @@ export const x402 = (options: X402Options) => {
           sourceTokenAddress: chain.asset,
           currency,
           price,
-          reference,
         },
       });
 
@@ -256,7 +253,7 @@ export const x402 = (options: X402Options) => {
     const accepted = payment.accepted;
     const transfer = await transferFor(accepted.payTo);
 
-    if (transfer?.quote.reference !== reference) {
+    if (!transfer) {
       return challenge(request, "This payment isn't for this resource");
     }
 

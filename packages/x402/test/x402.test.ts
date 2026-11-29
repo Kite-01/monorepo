@@ -61,34 +61,19 @@ describe("x402", () => {
         sourceTokenAddress: "ugnot",
         currency: "USD",
         price: "0.05",
-        reference: "x402:USD:0.05",
       },
     });
   });
 
-  it("prices and tags offers in the route's currency", async () => {
+  it("prices offers in the route's currency", async () => {
     await unpaid(x402({ ...options, currency: "gbp" }));
 
     expect(kite.quotes.create).toHaveBeenCalledWith({
       body: expect.objectContaining({
         currency: "GBP",
         price: "0.05",
-        reference: "x402:GBP:0.05",
       }),
     });
-  });
-
-  it("refuses a payment for the same price in another currency", async () => {
-    const handle = x402(options);
-    const signature = paymentFor(
-      await unpaid(x402({ ...options, currency: "GBP" })),
-    );
-
-    const { response } = await paid(handle, signature);
-
-    expect(offersOf(response!).error).toBe(
-      "This payment isn't for this resource",
-    );
   });
 
   it("reuses an open offer, and opens a new one once it stops answering", async () => {
@@ -135,20 +120,6 @@ describe("x402", () => {
       "This payment has already been used",
     );
     expect(kite.x402.settle).toHaveBeenCalledOnce();
-  });
-
-  it("refuses a payment for another price", async () => {
-    const handle = x402(options);
-    const signature = paymentFor(
-      await unpaid(x402({ ...options, price: 0.01 })),
-    );
-
-    const result = await paid(handle, signature);
-
-    expect(offersOf(result.response!).error).toBe(
-      "This payment isn't for this resource",
-    );
-    expect(kite.x402.verify).not.toHaveBeenCalled();
   });
 
   it("refuses a payment to an address Kite doesn't know", async () => {

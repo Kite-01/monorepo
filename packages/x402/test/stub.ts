@@ -57,7 +57,6 @@ const rates: Record<string, number> = {
 type Quote = {
   chainId: string;
   amount: string;
-  reference: string;
 };
 
 export const stubKite = () => {
@@ -94,7 +93,6 @@ export const stubKite = () => {
         quotes.set(id, {
           chainId: body.chainId,
           amount: String(Math.round(amount)),
-          reference: body.reference,
         });
 
         return { data: { id } };
@@ -111,9 +109,6 @@ export const stubKite = () => {
         return {
           data: {
             id,
-            quote: {
-              reference: transfer.reference,
-            },
           },
         };
       }),
