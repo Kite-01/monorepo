@@ -53,8 +53,7 @@ type Offer = {
   requirements: X402PaymentRequirements;
 };
 
-// A chain whose quote Kite refuses sits out this long before it's priced again.
-const RestMs = 60_000;
+const RestMs = 60_000; // a chain whose quote Kite refuses sits out this long before it's priced again
 
 const json = (status: number, body: unknown, headers: HeadersInit = {}) => {
   const response = new Response(JSON.stringify(body), {
@@ -89,7 +88,7 @@ export const x402 = (options: X402Options) => {
     auth: options.auth,
   });
 
-  // Tags this route's quotes, so a payment for another price is refused.
+  // tags this route's quotes, so a payment for another price is refused
   const reference = `x402:${currency}:${price}`;
   const settled = options.settled ?? new Set<string>();
   const offers = new Map<string, Promise<Offer>>();

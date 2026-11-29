@@ -6,7 +6,11 @@ import { KiteError } from "@kite-01/sdk";
 import { vi } from "vitest";
 
 const token = (id: string, address: string, decimals: number) => {
-  return { id, address, decimals };
+  return {
+    id,
+    address,
+    decimals,
+  };
 };
 
 const chains = [
@@ -44,7 +48,6 @@ export const conflict = (message: string) => {
   return new KiteError(message, 409, "PreconditionFailed");
 };
 
-// What 1 USD buys of each chain's settlement token, as Kite would quote it.
 const rates: Record<string, number> = {
   stellar: 1,
   base: 1,
