@@ -1,5 +1,15 @@
 # @kite-01/paywall
 
+## 0.3.0
+
+### Minor Changes
+
+- fa54982: `evmWallet` takes the `chains` it may pay on, as viem chains, instead of looking them up in viem's chain list. `@kite-01/paywall/wallets` no longer imports `viem/chains`, which kept the whole list in the bundle of any app that also imports it, such as one using RainbowKit.
+
+### Patch Changes
+
+- 6bc2acb: The review shows a wallet without an icon by its name alone, instead of a placeholder tile.
+
 ## 0.2.0
 
 ### Minor Changes
