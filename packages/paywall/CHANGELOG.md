@@ -1,5 +1,11 @@
 # @kite-01/paywall
 
+## 0.1.1
+
+### Patch Changes
+
+- First release through the Release workflow, with npm trusted publishing. No code changes from 0.1.0.
+
 ## 0.1.0
 
 ### Minor Changes
