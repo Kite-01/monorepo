@@ -40,6 +40,9 @@ describe("submit", () => {
     const payment = decodePaymentSignatureHeader(
       (init.headers as Record<string, string>)["PAYMENT-SIGNATURE"]!,
     );
+    expect((init.headers as Record<string, string>).Accept).toMatch(
+      /^text\/html,/,
+    );
     expect(payment).toEqual({
       x402Version: 2,
       resource: required().resource,

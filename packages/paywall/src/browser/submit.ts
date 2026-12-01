@@ -29,6 +29,10 @@ export type SubmitOptions = {
   intervalMs?: number;
 };
 
+// what a browser sends when it opens the page, so the seller answers the same way
+const NavigationAccept =
+  "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
 const settlementOf = (response: Response) => {
   const header = response.headers.get("PAYMENT-RESPONSE");
   if (!header) {
@@ -72,7 +76,7 @@ export const submit = async (options: SubmitOptions): Promise<Submitted> => {
     }
 
     const response = await request(options.url, {
-      headers: { "PAYMENT-SIGNATURE": signature },
+      headers: { "PAYMENT-SIGNATURE": signature, Accept: NavigationAccept },
       credentials: "same-origin",
       cache: "no-store",
     });
