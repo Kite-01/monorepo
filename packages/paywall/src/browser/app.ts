@@ -1,16 +1,16 @@
-import type { PaymentRequired, PaymentRequirements } from "@x402/core/types";
-import type { PaywallConfig } from "../types";
-import { canPay, familyNames, familyOf, loadFamily } from "./families";
 import {
   chainAmount,
   formatPrice,
   networkDisplay,
   shortAddress,
 } from "./format";
+import type { PaymentRequired, PaymentRequirements } from "@x402/core/types";
+import type { PaywallConfig } from "../types";
+import { canPay, familyNames, familyOf, loadFamily } from "./families";
+import { WalletError, type Wallet } from "./wallet";
+import { submit, type Submitted } from "./submit";
 import { icons, kiteMark } from "./icons";
 import { styles } from "./styles";
-import { submit, type Submitted } from "./submit";
-import { WalletError, type Wallet } from "./wallet";
 
 type Balance = bigint | null | "loading";
 
@@ -33,7 +33,10 @@ const h = (
 ) => {
   const element = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
-    if (value === undefined || value === null || value === false) continue;
+    if (value === undefined || value === null || value === false) {
+      continue;
+    }
+
     if (key.startsWith("on") && typeof value === "function") {
       element.addEventListener(key.slice(2), value as EventListener);
     } else if (key === "className") {
@@ -50,7 +53,6 @@ const h = (
   return element;
 };
 
-// Only for the fixed markup in ./icons, never for data.
 const markup = (html: string, className?: string) => {
   const span = h("span", { className });
   span.innerHTML = html;
@@ -65,7 +67,10 @@ const escapeHtml = (value: string) => {
 };
 
 const messageOf = (error: unknown) => {
-  if (error instanceof WalletError) return error.message;
+  if (error instanceof WalletError) {
+    return error.message;
+  }
+
   const message = (error as { message?: unknown })?.message;
   return typeof message === "string" && message
     ? message

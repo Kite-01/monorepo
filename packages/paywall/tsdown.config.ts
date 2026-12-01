@@ -8,20 +8,25 @@ export default defineConfig([
     platform: "neutral",
   },
   {
-    // what the paywall page loads; each chain family is a chunk of its own
-    entry: { paywall: "src/browser/index.ts" },
+    entry: {
+      paywall: "src/browser/index.ts",
+    },
     outDir: "dist/browser",
     format: ["esm"],
     platform: "browser",
     dts: false,
     minify: true,
     inputOptions: {
-      // RainbowKit marks its modules "use client" for React Server Components
       onLog: (level, log, handler) => {
-        if (log.code !== "MODULE_LEVEL_DIRECTIVE") handler(level, log);
+        if (log.code !== "MODULE_LEVEL_DIRECTIVE") {
+          handler(level, log);
+        }
       },
     },
-    deps: { alwaysBundle: () => true, onlyBundle: false },
+    deps: {
+      alwaysBundle: () => true,
+      onlyBundle: false,
+    },
     clean: false,
     copy: [
       {
