@@ -1,13 +1,13 @@
-import type { PaymentRequired } from "@x402/core/types";
-import { version } from "../package.json";
-import type { PaywallConfig, PaywallData, PaywallProvider } from "./types";
-
 export type {
   NetworkDisplay,
   PaywallConfig,
   PaywallData,
   PaywallProvider,
 } from "./types";
+
+import type { PaywallConfig, PaywallData, PaywallProvider } from "./types";
+import type { PaymentRequired } from "@x402/core/types";
+import { version } from "../package.json";
 
 export type PaywallOptions = {
   /**
@@ -30,14 +30,13 @@ const escapeHtml = (value: string) => {
     .replaceAll("'", "&#39;");
 };
 
-// JSON inside <script> ends at the first "</script", whatever the quoting
 const scriptJson = (value: unknown) => {
   return JSON.stringify(value)
     .replaceAll("<", "\\u003c")
     .replaceAll(">", "\\u003e")
     .replaceAll("&", "\\u0026")
-    .replaceAll(" ", "\\u2028")
-    .replaceAll(" ", "\\u2029");
+    .replaceAll("", "\\u2028")
+    .replaceAll("", "\\u2029");
 };
 
 /**
@@ -52,7 +51,6 @@ export const paywall = (options: PaywallOptions = {}): PaywallProvider => {
       paymentRequired: PaymentRequired,
       config?: PaywallConfig,
     ) => {
-      // only what the page uses; a server's other settings stay out of it
       const data: PaywallData = {
         paymentRequired,
         config: {
@@ -61,23 +59,26 @@ export const paywall = (options: PaywallOptions = {}): PaywallProvider => {
           networks: config?.networks,
         },
       };
-      const title = "Payment required";
 
-      return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>${escapeHtml(title)}</title>
-    <script type="application/json" id="kite-paywall">${scriptJson(data)}</script>
-    <script type="module" src="${escapeHtml(scriptUrl)}"></script>
-  </head>
-  <body>
-    <noscript>This page takes an x402 payment, which needs JavaScript.</noscript>
-  </body>
-</html>
-`;
+      const title = "Payment Required";
+
+      return `
+      <!doctype html>
+        <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <meta name="robots" content="noindex" />
+            <title>${escapeHtml(title)}</title>
+            <script type="application/json" id="kite-paywall">${scriptJson(data)}</script>
+            <script type="module" src="${escapeHtml(scriptUrl)}"></script>
+          </head>
+
+          <body>
+            <noscript>This page takes x402 payment, which needs JavaScript.</noscript>
+          </body>
+        </html>
+      `;
     },
   };
 };

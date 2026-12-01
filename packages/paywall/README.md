@@ -45,17 +45,7 @@ The payer picks from the chains in `accepts` that a browser wallet can pay on:
 | `stellar:*` | [Stellar Wallets Kit](https://stellarwalletskit.dev): Freighter, xBull, Hana, Albedo and more                                                     | A Soroban auth entry; Kite pays the fee |
 | `gno:*`     | [Adena](https://www.adena.app)                                                                                                                    | A bank send of `ugnot`, not broadcast   |
 
-Every chain of a supported kind works without changes to this package. NEAR isn't listed yet: its x402 payments are delegate actions, and the NEAR wallets in Wallet Selector don't sign those with a full-access key. Agents still pay on NEAR. When no chain in `accepts` can be paid from a browser, the page says so.
-
-Each kind of chain is a separate chunk of the page's script, loaded when the payer picks one of its chains.
-
-## Who the page says is paid
-
-The page names the merchant by its own address, the host the browser shows, such as `blog.example.com`, and tells wallets the same when they connect. There's no setting for a name or logo, so nobody can make the page pose as another brand: what it shows is what the address bar shows.
-
-## RPCs
-
-The page reads balances and, on Stellar, builds the payment through public RPCs: viem's for each EVM chain, and Stellar's public RPCs (`https://soroban-testnet.stellar.org` and `https://mainnet.sorobanrpc.com`). Anything in the page is public, so there's no setting for your own RPC and no key to leak.
+Every chain of a supported kind works without changes to this package. Each kind of chain is a separate chunk of the page's script, loaded when the payer picks one of its chains.
 
 ## Serving the script yourself
 
@@ -66,10 +56,6 @@ paywall({ scriptUrl: "/paywall/paywall.js" });
 ```
 
 Otherwise there's nothing to set.
-
-## Look
-
-The page is one card in the middle of the screen, in the style of Kite's checkout (the `/pay` page on a Kite server). It says "Payment required" and "Access to protected content. To access this content, please pay $0.01.", with the route's `description` in place of "Access to protected content" when there is one. Under "How would you like to pay?" are a search box and, when the chains are of more than one kind, a filter beside it whose dropdown narrows them to one or more kinds (EVM, Stellar, Gno.land), then the chains by name. When nothing matches, it says what didn't and offers a few chains to pay on instead. Picking a chain connects a wallet and shows a review: the wallet, the network, its balance in the token it would pay with, the amount, and Pay. "Powered by Kite" sits under the card. Its fonts (DM Sans and Bricolage Grotesque) ship next to its script.
 
 ## Content Security Policy
 
