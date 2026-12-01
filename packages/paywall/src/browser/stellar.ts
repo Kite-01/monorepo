@@ -1,5 +1,13 @@
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
+import {
+  Account,
+  Address,
+  Contract,
+  TransactionBuilder,
+  rpc,
+  scValToNative,
+} from "@stellar/stellar-sdk";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import { WalletError, type Family } from "./wallet";
 
@@ -8,8 +16,46 @@ const Passphrases: Record<string, string> = {
   "stellar:pubnet": "Public Global Stellar Network ; September 2015",
 };
 
-// The public RPC Stellar lists that answers browsers. Set `rpcUrls` for your own.
+// The public RPCs that answer browsers. Set `rpcUrls` for your own.
 const MainnetRpcUrl = "https://mainnet.sorobanrpc.com";
+const TestnetRpcUrl = "https://soroban-testnet.stellar.org";
+
+/** A token's balance, from simulating its contract's `balance`; nothing is signed or sent. */
+export const tokenBalance = async (options: {
+  rpcUrl: string;
+  networkPassphrase: string;
+  token: string;
+  address: string;
+}) => {
+  const server = new rpc.Server(options.rpcUrl);
+  const tx = new TransactionBuilder(new Account(options.address, "0"), {
+    fee: "100",
+    networkPassphrase: options.networkPassphrase,
+  })
+    .addOperation(
+      new Contract(options.token).call(
+        "balance",
+        Address.fromString(options.address).toScVal(),
+      ),
+    )
+    .setTimeout(30)
+    .build();
+
+  const simulated = await server.simulateTransaction(tx);
+  // a Stellar asset contract's error 13: the account has no trustline, so none of it
+  if (
+    rpc.Api.isSimulationError(simulated) &&
+    simulated.error.includes("Error(Contract, #13)")
+  ) {
+    return 0n;
+  }
+
+  if (!rpc.Api.isSimulationSuccess(simulated) || !simulated.result) {
+    return null;
+  }
+
+  return BigInt(scValToNative(simulated.result.retval) as bigint | number);
+};
 
 let initialized = false;
 
@@ -60,14 +106,27 @@ export const stellar: Family = {
     }
 
     const name = wallets.selectedModule.productName;
+    const rpcUrlOf = (network: string) =>
+      context.config.rpcUrls?.[network] ??
+      (network === "stellar:pubnet" ? MainnetRpcUrl : TestnetRpcUrl);
 
     return {
       name,
       address,
+      balance: async (accepted) => {
+        try {
+          return await tokenBalance({
+            rpcUrl: rpcUrlOf(accepted.network),
+            networkPassphrase,
+            token: accepted.asset,
+            address,
+          });
+        } catch {
+          return null;
+        }
+      },
       pay: async (accepted) => {
-        const rpcUrl =
-          context.config.rpcUrls?.[accepted.network] ??
-          (accepted.network === "stellar:pubnet" ? MainnetRpcUrl : undefined);
+        const rpcUrl = rpcUrlOf(accepted.network);
 
         const scheme = new ExactStellarScheme(
           {
@@ -87,7 +146,7 @@ export const stellar: Family = {
               }
             },
           },
-          rpcUrl ? { url: rpcUrl } : undefined,
+          { url: rpcUrl },
         );
 
         const { payload } = await scheme.createPaymentPayload(2, accepted);

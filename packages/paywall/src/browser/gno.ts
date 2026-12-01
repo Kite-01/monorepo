@@ -14,7 +14,7 @@ type Message = { type: string; value: Record<string, unknown> };
 export type Adena = {
   AddEstablish: (name: string) => Promise<AdenaResponse>;
   GetAccount: () => Promise<
-    AdenaResponse<{ address: string; chainId: string }>
+    AdenaResponse<{ address: string; chainId: string; coins?: string }>
   >;
   AddNetwork: (network: {
     chainId: string;
@@ -45,6 +45,16 @@ const ok = <T>(response: AdenaResponse<T>) => {
 };
 
 const adena = (target: Window = window) => (target as { adena?: Adena }).adena;
+
+/** The ugnot in an account's coins, such as "1000ugnot" or "5foo,1000ugnot". */
+export const ugnotOf = (coins: string | undefined) => {
+  for (const coin of (coins ?? "").split(",")) {
+    const match = /^(\d+)ugnot$/.exec(coin.trim());
+    if (match) return BigInt(match[1]!);
+  }
+
+  return coins === undefined ? null : 0n;
+};
 
 export const gnoChainId = (network: string) => network.slice("gno:".length);
 
@@ -126,6 +136,12 @@ export const createGno = (target?: Window): Family => ({
       pay: async (accepted) => {
         const signed = ok(await wallet.SignTx(paymentTx(address, accepted)));
         return { transaction: signed.encodedTransaction };
+      },
+      balance: async () => {
+        const current = await wallet.GetAccount();
+        return current.status === "success"
+          ? ugnotOf(current.data.coins)
+          : null;
       },
     };
   },

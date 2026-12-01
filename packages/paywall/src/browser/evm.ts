@@ -1,8 +1,11 @@
 import { ExactEvmScheme } from "@x402/evm/exact/client";
 import type { PaymentRequirements } from "@x402/core/types";
 import {
+  createPublicClient,
   createWalletClient,
   custom,
+  erc20Abi,
+  http,
   defineChain,
   numberToHex,
   type Chain,
@@ -169,6 +172,25 @@ export const walletFor = (
         }
 
         throw error;
+      }
+    },
+    // from the chain's public RPC, so the wallet needn't switch to show it
+    balance: async (accepted) => {
+      const chain = await chainFor(accepted.network, context);
+      if (!chain.rpcUrls.default.http.length) return null;
+
+      try {
+        return await createPublicClient({
+          chain,
+          transport: http(),
+        }).readContract({
+          address: accepted.asset as `0x${string}`,
+          abi: erc20Abi,
+          functionName: "balanceOf",
+          args: [address],
+        });
+      } catch {
+        return null;
       }
     },
   };

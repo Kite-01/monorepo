@@ -31,6 +31,8 @@ export type X402Options = {
   price: number | string;
   /** Any currency Kite prices payment links in, such as USD or GBP. */
   currency: string;
+  /** What the route sells, such as "Today's article". It's the 402's `resource.description`. */
+  description?: string;
   /** Lets a request through without paying. */
   free?: (request: Request) => boolean;
   /** Defaults to an in-memory set. */
@@ -275,7 +277,10 @@ export const x402 = (options: X402Options) => {
     const required: PaymentRequired = {
       x402Version: 2,
       ...(error ? { error } : {}),
-      resource: { url: request.url },
+      resource: {
+        url: request.url,
+        ...(options.description ? { description: options.description } : {}),
+      },
       accepts: accepts.flatMap((result) =>
         result.status === "fulfilled"
           ? [result.value as PaymentRequirements]

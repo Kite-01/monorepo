@@ -12,6 +12,8 @@ import { styles } from "./styles";
 import { submit, type Submitted } from "./submit";
 import { WalletError, type Wallet } from "./wallet";
 
+type Balance = bigint | null | "loading";
+
 type State =
   | { step: "choose"; connecting?: PaymentRequirements }
   | { step: "review"; accepted: PaymentRequirements; wallet: Wallet }
@@ -158,10 +160,26 @@ export const mount = (options: AppOptions) => {
       ? formatPrice(config.price, config.currency)
       : null;
 
+  let query = "";
+  const balances = new Map<Wallet, Balance>();
+
   const set = (next: State, nextError: string | null = null) => {
     state = next;
     error = nextError;
     render();
+  };
+
+  const loadBalance = (accepted: PaymentRequirements, wallet: Wallet) => {
+    balances.set(wallet, "loading");
+    wallet
+      .balance(accepted)
+      .then(
+        (balance) => balances.set(wallet, balance),
+        () => balances.set(wallet, null),
+      )
+      .finally(() => {
+        if (state.step !== "choose" && state.wallet === wallet) render();
+      });
   };
 
   const connect = async (accepted: PaymentRequirements) => {
@@ -169,6 +187,7 @@ export const mount = (options: AppOptions) => {
     try {
       const family = await loadFamily(accepted.network);
       const wallet = await family.connect(accepted, { config, assets });
+      if (wallet) loadBalance(accepted, wallet);
       set(wallet ? { step: "review", accepted, wallet } : { step: "choose" });
     } catch (caught) {
       set({ step: "choose" }, messageOf(caught));
@@ -295,6 +314,32 @@ export const mount = (options: AppOptions) => {
     );
   };
 
+  const tokenAmount = (accepted: PaymentRequirements, units: bigint) => {
+    return chainAmount(
+      { ...accepted, amount: units.toString() },
+      networkDisplay(accepted.network, config),
+    );
+  };
+
+  const balanceText = (accepted: PaymentRequirements, wallet: Wallet) => {
+    const balance = balances.get(wallet);
+    if (balance === "loading") return markup(icons.loader, "spin");
+    if (balance === null || balance === undefined) return "—";
+    return tokenAmount(accepted, balance) ?? balance.toString();
+  };
+
+  /** What the wallet lacks to pay, or null when it has enough or nobody knows. */
+  const shortfall = (accepted: PaymentRequirements, wallet: Wallet) => {
+    const balance = balances.get(wallet);
+    if (typeof balance !== "bigint" || !/^\d+$/.test(accepted.amount)) {
+      return null;
+    }
+
+    return balance < BigInt(accepted.amount)
+      ? `Not enough to pay: this wallet holds ${tokenAmount(accepted, balance) ?? balance}, and the payment is ${tokenAmount(accepted, BigInt(accepted.amount)) ?? accepted.amount}.`
+      : null;
+  };
+
   const review = (accepted: PaymentRequirements, wallet: Wallet) => {
     const display = networkDisplay(accepted.network, config);
     const amount = chainAmount(accepted, display);
@@ -323,6 +368,12 @@ export const mount = (options: AppOptions) => {
           display.name,
         ),
       ),
+      h(
+        "div",
+        { className: "row" },
+        h("span", { className: "label" }, "Balance"),
+        h("span", { className: "value" }, balanceText(accepted, wallet)),
+      ),
       (amount || price) &&
         h(
           "div",
@@ -338,6 +389,28 @@ export const mount = (options: AppOptions) => {
     );
   };
 
+  /** Who's paid, how much, and for what: the price is the headline. */
+  const summary = (): Child[] => {
+    const description = required.resource?.description;
+    return [
+      h(
+        "div",
+        { className: "merchant" },
+        config.appLogo
+          ? h("img", { src: config.appLogo, alt: "" })
+          : h(
+              "span",
+              { className: "monogram" },
+              merchantName.slice(0, 1).toUpperCase() || "K",
+            ),
+        merchantName,
+      ),
+      price && h("h1", { className: "price" }, price),
+      description && h("p", { className: "description" }, description),
+      h("hr", { className: "divider" }),
+    ];
+  };
+
   const sheet = (): Child[] => {
     if (state.step === "choose") {
       const { connecting } = state;
@@ -345,20 +418,9 @@ export const mount = (options: AppOptions) => {
         canPay(accepted.network),
       );
 
-      const heading = [
-        h("h2", { className: "question" }, "How would you like to pay?"),
-        h(
-          "p",
-          { className: "lead" },
-          required.resource?.description
-            ? `${required.resource.description}${price ? ` · ${price}` : ""}`
-            : price && `${merchantName} · ${price}`,
-        ),
-      ];
-
       if (!payable.length) {
         return [
-          ...heading,
+          ...summary(),
           h(
             "div",
             { className: "error" },
@@ -376,33 +438,80 @@ export const mount = (options: AppOptions) => {
         ];
       }
 
-      return [
-        ...heading,
-        h(
-          "div",
-          { className: "group" },
-          ...payable.map((accepted) => {
-            const display = networkDisplay(accepted.network, config);
-            return option({
+      const matches = (accepted: PaymentRequirements) => {
+        const needle = query.trim().toLowerCase();
+        return (
+          !needle ||
+          networkDisplay(accepted.network, config)
+            .name.toLowerCase()
+            .includes(needle) ||
+          accepted.network.toLowerCase().includes(needle)
+        );
+      };
+
+      const list = h("div", { className: "group" });
+      const empty = h(
+        "p",
+        { className: "empty" },
+        "No chain matches your search.",
+      );
+      const fill = () => {
+        const shown = payable.filter(matches);
+        list.replaceChildren(
+          ...shown.map((accepted) =>
+            option({
               icon: chainIcon(accepted.network, "icon"),
-              title: display.name,
-              description: chainAmount(accepted, display),
+              title: networkDisplay(accepted.network, config).name,
               busy: connecting === accepted,
               disabled: !!connecting,
               onclick: () => connect(accepted),
-            });
-          }),
-        ),
+            }),
+          ),
+        );
+        list.hidden = !shown.length;
+        empty.hidden = !!shown.length;
+      };
+      fill();
+
+      const search = h("input", {
+        className: "search-input",
+        type: "search",
+        placeholder: "Search chains",
+        "aria-label": "Search chains",
+        autocomplete: "off",
+        spellcheck: "false",
+        value: query,
+        oninput: (event: Event) => {
+          query = (event.target as HTMLInputElement).value;
+          fill();
+        },
+      }) as HTMLInputElement;
+      search.value = query;
+
+      return [
+        ...summary(),
+        h("h2", { className: "question" }, "How would you like to pay?"),
+        h("label", { className: "search" }, markup(icons.search), search),
+        list,
+        empty,
         errorNote(),
       ];
     }
 
     if (state.step === "review") {
       const { accepted, wallet } = state;
+      const lacking = shortfall(accepted, wallet);
       return [
         sheetHeader("Review", () => set({ step: "choose" })),
         review(accepted, wallet),
         errorNote(),
+        lacking &&
+          h(
+            "div",
+            { className: "error" },
+            markup(icons.alert),
+            h("div", {}, lacking),
+          ),
         h(
           "div",
           { className: "actions" },
@@ -411,6 +520,7 @@ export const mount = (options: AppOptions) => {
             {
               className: "primary",
               type: "button",
+              disabled: !!lacking,
               onclick: () => pay(accepted, wallet),
             },
             "Pay",

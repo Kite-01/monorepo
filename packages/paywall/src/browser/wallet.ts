@@ -7,6 +7,8 @@ export type Wallet = {
   address: string;
   /** The `payload` of an x402 PaymentPayload for these requirements. */
   pay: (requirements: PaymentRequirements) => Promise<Record<string, unknown>>;
+  /** What the wallet holds of the requirements' asset, in base units; null if unknown. */
+  balance: (requirements: PaymentRequirements) => Promise<bigint | null>;
 };
 
 export type ConnectContext = {

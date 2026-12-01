@@ -149,6 +149,16 @@ describe("paywall", () => {
     ).toBe("settlement_pending");
   });
 
+  it("describes what it sells in resource.description", async () => {
+    const handle = x402({ ...options, description: "Today's article" });
+    const { response } = await handle(new Request(url));
+
+    expect(offersOf(response!).resource).toEqual({
+      url,
+      description: "Today's article",
+    });
+  });
+
   it("takes @kite-01/paywall", async () => {
     const { response } = await x402({
       ...options,

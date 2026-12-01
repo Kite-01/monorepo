@@ -120,6 +120,33 @@ describe("evm", () => {
     expect(signer).toBe(account.address);
   });
 
+  it("reads the token balance from the chain's RPC, without the wallet", async () => {
+    const wallet = fakeProvider();
+    const rpc = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init!.body));
+      expect(body.method).toBe("eth_call");
+      return Response.json({
+        jsonrpc: "2.0",
+        id: body.id,
+        result: `0x${1_234_567n.toString(16).padStart(64, "0")}`,
+      });
+    });
+    vi.stubGlobal("fetch", rpc);
+
+    const payer = walletFor(connected(wallet.provider), {
+      config: { rpcUrls: { "eip155:84532": "https://rpc.test" } },
+      assets: "/",
+    });
+
+    expect(await payer.balance(base)).toBe(1_234_567n);
+    expect(String(rpc.mock.calls[0]![0])).toMatch(/^https:\/\/rpc\.test\/?$/);
+    expect(wallet.calls).toEqual([]);
+
+    rpc.mockRejectedValue(new Error("offline"));
+    expect(await payer.balance(base)).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("doesn't switch a wallet already on the chain", async () => {
     const wallet = fakeProvider({ chainId: 84532 });
     await walletFor(connected(wallet.provider), context).pay(base);

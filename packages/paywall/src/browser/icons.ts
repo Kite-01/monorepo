@@ -8,6 +8,9 @@ const svg = (body: string, filled = false) => {
 };
 
 export const icons = {
+  search: svg(
+    '<path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/>',
+  ),
   chevronLeft: svg('<path d="M15 6l-6 6l6 6"/>'),
   chevronRight: svg('<path d="M9 6l6 6l-6 6"/>'),
   loader: svg('<path d="M12 3a9 9 0 1 0 9 9"/>'),

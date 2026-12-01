@@ -12,6 +12,8 @@ const wallet: Wallet = {
   name: "Test wallet",
   address: "0x2222222222222222222222222222222222222222",
   pay: vi.fn(async () => ({ signature: "0xsig" })),
+  // 0.5 USDC
+  balance: vi.fn(async () => 500000n),
 };
 
 const connect = vi.fn<Family["connect"]>(async () => wallet);
@@ -64,7 +66,7 @@ beforeEach(() => {
 });
 
 describe("paywall page", () => {
-  it("lists the chains a browser wallet can pay on, with their amounts", () => {
+  it("puts the price first, then what it's for, then the chains", () => {
     mount({
       root,
       paymentRequired: required(),
@@ -76,21 +78,85 @@ describe("paywall page", () => {
       (c) => c.textContent,
     );
     expect(chains).toEqual([
-      "Base Sepolia0.01 USDC",
-      "Stellar Testnet0.01 USDC",
+      "Base Sepolia",
+      "Stellar Testnet",
       "Gno.land test11",
     ]);
+    expect(root.querySelector(".merchant")?.textContent).toBe("BBlog");
+    expect(root.querySelector(".price")?.textContent).toMatch(/^\$0\.01$/);
+    expect(root.querySelector(".description")?.textContent).toBe(
+      "A short article",
+    );
     expect(root.querySelector(".testnet")?.textContent).toBe(
       "Testnet: every payment here uses test funds",
     );
     expect(root.querySelector(".question")?.textContent).toBe(
       "How would you like to pay?",
     );
-    expect(root.querySelector(".lead")?.textContent).toMatch(
-      /^A short article · \$0\.01$/,
-    );
     expect(root.querySelector(".sheet + .powered")?.textContent).toBe(
       "Powered byKite",
+    );
+  });
+
+  it("narrows the chains to the search, keeping the search box", () => {
+    mount({
+      root,
+      paymentRequired: required(),
+      config,
+      url: "https://blog.test/article",
+    });
+
+    const search = root.querySelector<HTMLInputElement>(".search-input")!;
+    const names = () =>
+      [...root.querySelectorAll(".option")].map((c) => c.textContent);
+
+    search.value = "stel";
+    search.dispatchEvent(new Event("input"));
+    expect(names()).toEqual(["Stellar Testnet"]);
+    expect(root.querySelector(".search-input")).toBe(search);
+
+    search.value = "eip155";
+    search.dispatchEvent(new Event("input"));
+    expect(names()).toEqual(["Base Sepolia"]);
+
+    search.value = "solana";
+    search.dispatchEvent(new Event("input"));
+    expect(names()).toEqual([]);
+    expect(root.querySelector<HTMLElement>(".empty")!.hidden).toBe(false);
+  });
+
+  it("shows the wallet's balance on review, and stops a payment it can't cover", async () => {
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+    });
+    click(root, "Base Sepolia");
+    await settle();
+
+    const rows = () =>
+      [...root.querySelectorAll(".row")].map((r) => r.textContent);
+    expect(rows()).toEqual([
+      "WalletTest wallet · 0x2222…2222",
+      "NetworkBase Sepolia",
+      "Balance0.5 USDC",
+    ]);
+    expect(root.querySelector(".due")?.textContent).toBe(
+      "Pay Blog0.01 USDC≈$0.01",
+    );
+
+    vi.mocked(wallet.balance).mockResolvedValueOnce(5000n);
+    root.querySelector<HTMLButtonElement>(".back")!.click();
+    click(root, "Base Sepolia");
+    await settle();
+
+    expect(rows()[2]).toBe("Balance0.005 USDC");
+    expect(root.querySelector(".error")?.textContent).toMatch(
+      /^Not enough to pay: this wallet holds 0\.005 USDC/,
+    );
+    expect(buttons(root).find((b) => b.textContent === "Pay")!.disabled).toBe(
+      true,
     );
   });
 

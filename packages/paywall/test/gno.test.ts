@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createGno, paymentTx, type Adena } from "../src/browser/gno";
+import { createGno, paymentTx, ugnotOf, type Adena } from "../src/browser/gno";
 import { gno } from "./fixtures";
 
 const ok = <T>(data: T) => ({
@@ -30,6 +30,10 @@ describe("gno", () => {
     ))!;
 
     expect(connected.address).toBe("g1payer");
+    adena.GetAccount.mockResolvedValueOnce(
+      ok({ address: "g1payer", chainId: "test11", coins: "4200000ugnot" }),
+    );
+    expect(await connected.balance(gno)).toBe(4200000n);
     expect(await connected.pay(gno)).toEqual({ transaction: "c2lnbmVk" });
     expect(adena.SignTx).toHaveBeenCalledWith({
       messages: [
@@ -72,5 +76,14 @@ describe("gno", () => {
     await expect(createGno({} as never).connect(gno, context)).rejects.toThrow(
       /Install Adena/,
     );
+  });
+});
+
+describe("ugnotOf", () => {
+  it("reads the ugnot in an account's coins", () => {
+    expect(ugnotOf("1000000ugnot")).toBe(1000000n);
+    expect(ugnotOf("5foo,250ugnot")).toBe(250n);
+    expect(ugnotOf("")).toBe(0n);
+    expect(ugnotOf(undefined)).toBeNull();
   });
 });
