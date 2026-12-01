@@ -59,7 +59,7 @@ img { display: block; }
 .powered strong { display: flex; align-items: center; gap: 4px; color: rgb(17 17 17 / 0.7); font-weight: 600; }
 .powered svg { width: 16px; height: 16px; }
 
-.title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.title { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; }
 .description { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
 .divider { margin: 28px 0 24px; border: none; border-top: 1px solid var(--line); }
 .question { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
