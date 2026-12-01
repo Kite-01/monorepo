@@ -15,6 +15,13 @@ export const familyOf = (network: string) => {
   return Object.hasOwn(families, namespace) ? namespace : null;
 };
 
+/** What each family is called where a payer picks one. */
+export const familyNames: Record<string, string> = {
+  eip155: "EVM",
+  stellar: "Stellar",
+  gno: "Gno.land",
+};
+
 export const canPay = (network: string) => familyOf(network) !== null;
 
 export const loadFamily = (network: string) => {

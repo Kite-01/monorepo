@@ -59,14 +59,9 @@ img { display: block; }
 .powered strong { display: flex; align-items: center; gap: 4px; color: rgb(17 17 17 / 0.7); font-weight: 600; }
 .powered svg { width: 16px; height: 16px; }
 
-.merchant { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 15px; font-weight: 600; }
-.monogram {
-  display: flex; align-items: center; justify-content: center; flex: none;
-  width: 28px; height: 28px; border-radius: 999px; background: var(--ink); color: #fff;
-  font-family: var(--display); font-size: 12px; font-weight: 600;
-}
+.title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
 .price {
-  margin-top: 24px; font-size: 56px; line-height: 1; font-weight: 600; letter-spacing: -0.035em;
+  margin: 16px 0 0; font-family: var(--display); font-size: 56px; line-height: 1; font-weight: 600; letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
 .description { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
@@ -77,13 +72,34 @@ img { display: block; }
   border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--muted);
 }
 .search:focus-within { border-color: var(--ink); color: var(--ink); }
-.search svg { width: 16px; height: 16px; flex: none; }
+.search > span { display: flex; flex: none; }
+.search svg { width: 16px; height: 16px; }
 .search-input {
   flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: none;
   color: var(--ink); font: 15px var(--sans);
 }
-.search-input::-webkit-search-cancel-button { cursor: pointer; }
-.empty { margin: 12px 0 0; font-size: 14px; color: var(--muted); text-align: center; padding: 24px 0; }
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 16px; height: 16px; cursor: pointer; background-color: var(--muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.search-input::-webkit-search-cancel-button:hover { background-color: var(--ink); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip {
+  height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  font: 500 13px var(--sans); color: var(--ink);
+}
+.chip:hover { background: var(--soft); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.empty {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 12px; padding: 28px 16px;
+  border: 1px dashed var(--line); border-radius: 16px; font-size: 14px; color: var(--muted); text-align: center;
+}
+.clear {
+  height: 32px; padding: 0 14px; border: none; border-radius: 999px; background: var(--soft);
+  font: 500 13px var(--sans); color: var(--ink);
+}
+.clear:hover { background: var(--line); }
 [hidden] { display: none !important; }
 .sheet-header { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; }
 .sheet-header h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.025em; }
@@ -131,13 +147,13 @@ img { display: block; }
 }
 .primary:hover:enabled { background: rgb(17 17 17 / 0.85); }
 .primary:disabled { opacity: 0.5; }
-.hint { margin: 12px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
 
 .error {
-  display: flex; align-items: flex-start; gap: 8px; margin-top: 16px; padding: 12px 14px; border-radius: 12px;
+  display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 12px 14px; border-radius: 12px;
   background: rgb(239 68 68 / 0.08); color: var(--danger); font-size: 13px; overflow-wrap: anywhere;
 }
-.error svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.error > span { display: flex; flex: none; }
+.error svg { width: 16px; height: 16px; }
 
 .spin { width: 16px; height: 16px; animation: spin 800ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

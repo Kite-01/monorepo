@@ -1,6 +1,6 @@
 import type { PaymentRequired, PaymentRequirements } from "@x402/core/types";
 import type { PaywallConfig } from "../types";
-import { canPay, loadFamily } from "./families";
+import { canPay, familyNames, familyOf, loadFamily } from "./families";
 import {
   chainAmount,
   formatPrice,
@@ -153,7 +153,6 @@ export const mount = (options: AppOptions) => {
       return location.host;
     }
   })();
-  const merchantName = site;
 
   const price =
     config.price !== undefined && config.currency
@@ -161,6 +160,7 @@ export const mount = (options: AppOptions) => {
       : null;
 
   let query = "";
+  let family: string | null = null;
   const balances = new Map<Wallet, Balance>();
 
   const set = (next: State, nextError: string | null = null) => {
@@ -389,7 +389,7 @@ export const mount = (options: AppOptions) => {
         h(
           "div",
           { className: "due" },
-          h("span", { className: "label" }, `Pay ${merchantName}`),
+          h("span", { className: "label" }, "Pay"),
           h(
             "span",
             { className: "amount" },
@@ -400,22 +400,21 @@ export const mount = (options: AppOptions) => {
     );
   };
 
-  /** Who's paid, how much, and for what: the price is the headline. */
+  /** What the 402 is for, with the price as the headline. */
   const summary = (): Child[] => {
-    const description = required.resource?.description;
+    const what =
+      required.resource?.description?.trim().replace(/\.$/, "") ||
+      "Access to protected content";
     return [
+      h("h1", { className: "title" }, "Payment required"),
+      price && h("p", { className: "price" }, price),
       h(
-        "div",
-        { className: "merchant" },
-        h(
-          "span",
-          { className: "monogram" },
-          merchantName.slice(0, 1).toUpperCase() || "K",
-        ),
-        merchantName,
+        "p",
+        { className: "description" },
+        price
+          ? `${what}. To access this content, please pay ${price}.`
+          : `${what}.`,
       ),
-      price && h("h1", { className: "price" }, price),
-      description && h("p", { className: "description" }, description),
       h("hr", { className: "divider" }),
     ];
   };
@@ -447,23 +446,50 @@ export const mount = (options: AppOptions) => {
         ];
       }
 
+      const kinds = [
+        ...new Set(payable.map((accepted) => familyOf(accepted.network)!)),
+      ];
+      if (family && !kinds.includes(family)) family = null;
+
       const matches = (accepted: PaymentRequirements) => {
+        const kind = familyOf(accepted.network)!;
+        if (family && kind !== family) return false;
+
         const needle = query.trim().toLowerCase();
         return (
           !needle ||
           networkDisplay(accepted.network, config)
             .name.toLowerCase()
             .includes(needle) ||
-          accepted.network.toLowerCase().includes(needle)
+          accepted.network.toLowerCase().includes(needle) ||
+          (familyNames[kind] ?? kind).toLowerCase().includes(needle)
         );
       };
 
       const list = h("div", { className: "group" });
+      const emptyText = h("span", {});
       const empty = h(
-        "p",
+        "div",
         { className: "empty" },
-        "No chain matches your search.",
+        emptyText,
+        h(
+          "button",
+          {
+            className: "clear",
+            type: "button",
+            onclick: () => {
+              query = "";
+              family = null;
+              search.value = "";
+              chips();
+              fill();
+              search.focus();
+            },
+          },
+          "Show all chains",
+        ),
       );
+
       const fill = () => {
         const shown = payable.filter(matches);
         list.replaceChildren(
@@ -479,8 +505,40 @@ export const mount = (options: AppOptions) => {
         );
         list.hidden = !shown.length;
         empty.hidden = !!shown.length;
+
+        const where = family ? ` on ${familyNames[family] ?? family}` : "";
+        emptyText.textContent = query.trim()
+          ? `No chain${where} matches “${query.trim()}”.`
+          : `No chain${where}.`;
       };
-      fill();
+
+      // only when there's more than one kind to choose between
+      const filters = h("div", {
+        className: "filters",
+        role: "group",
+        "aria-label": "Network family",
+      });
+      filters.hidden = kinds.length < 2;
+      const chips = () => {
+        filters.replaceChildren(
+          ...[null, ...kinds].map((kind) =>
+            h(
+              "button",
+              {
+                className: "chip",
+                type: "button",
+                "aria-pressed": String(family === kind),
+                onclick: () => {
+                  family = kind;
+                  chips();
+                  fill();
+                },
+              },
+              kind ? (familyNames[kind] ?? kind) : "All",
+            ),
+          ),
+        );
+      };
 
       const search = h("input", {
         className: "search-input",
@@ -496,11 +554,14 @@ export const mount = (options: AppOptions) => {
         },
       }) as HTMLInputElement;
       search.value = query;
+      chips();
+      fill();
 
       return [
         ...summary(),
         h("h2", { className: "question" }, "How would you like to pay?"),
         h("label", { className: "search" }, markup(icons.search), search),
+        filters,
         list,
         empty,
         errorNote(),
@@ -550,11 +611,10 @@ export const mount = (options: AppOptions) => {
             className: "primary",
             type: "button",
             disabled: true,
-            "aria-label": "Paying",
+            "aria-label": state.status,
           },
           markup(icons.loader, "spin"),
         ),
-        h("p", { className: "hint", role: "status" }, state.status),
       ),
     ];
   };

@@ -63,7 +63,7 @@ beforeEach(() => {
 });
 
 describe("paywall page", () => {
-  it("puts the price first, then what it's for, then the chains", () => {
+  it("says payment is required, the price, what it's for, then the chains", () => {
     mount({
       root,
       paymentRequired: required(),
@@ -79,12 +79,12 @@ describe("paywall page", () => {
       "Stellar Testnet",
       "Gno.land test11",
     ]);
-    // the page's own host, not a name the server chose
-    expect(root.querySelector(".merchant")?.textContent).toBe("Bblog.test");
+    expect(root.querySelector(".title")?.textContent).toBe("Payment required");
     expect(root.querySelector(".price")?.textContent).toMatch(/^\$0\.01$/);
     expect(root.querySelector(".description")?.textContent).toBe(
-      "A short article",
+      "A short article. To access this content, please pay $0.01.",
     );
+    expect(root.querySelector(".merchant")).toBeNull();
     expect(root.querySelector(".testnet")).toBeNull();
     expect(root.querySelector(".question")?.textContent).toBe(
       "How would you like to pay?",
@@ -118,7 +118,73 @@ describe("paywall page", () => {
     search.value = "solana";
     search.dispatchEvent(new Event("input"));
     expect(names()).toEqual([]);
-    expect(root.querySelector<HTMLElement>(".empty")!.hidden).toBe(false);
+    const empty = root.querySelector<HTMLElement>(".empty")!;
+    expect(empty.hidden).toBe(false);
+    expect(empty.textContent).toBe("No chain matches “solana”.Show all chains");
+
+    empty.querySelector("button")!.click();
+    expect(search.value).toBe("");
+    expect(names()).toHaveLength(3);
+  });
+
+  it("filters by network family, alone or with the search", () => {
+    const sepolia = { ...base, network: "eip155:11155111" as const };
+    mount({
+      root,
+      paymentRequired: required([base, sepolia, stellar, gno]),
+      config: {
+        ...config,
+        networks: {
+          ...config.networks,
+          "eip155:11155111": { name: "Sepolia" },
+        },
+      },
+      url: "https://blog.test/article",
+    });
+
+    const names = () =>
+      [...root.querySelectorAll(".option")].map((c) => c.textContent);
+    const chip = (name: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>(".chip")].find(
+        (c) => c.textContent === name,
+      )!;
+
+    expect(
+      [...root.querySelectorAll(".chip")].map((c) => c.textContent),
+    ).toEqual(["All", "EVM", "Stellar", "Gno.land"]);
+
+    chip("EVM").click();
+    expect(names()).toEqual(["Base Sepolia", "Sepolia"]);
+    expect(chip("EVM").getAttribute("aria-pressed")).toBe("true");
+
+    const search = root.querySelector<HTMLInputElement>(".search-input")!;
+    search.value = "base";
+    search.dispatchEvent(new Event("input"));
+    expect(names()).toEqual(["Base Sepolia"]);
+
+    search.value = "stellar";
+    search.dispatchEvent(new Event("input"));
+    expect(root.querySelector(".empty")?.textContent).toMatch(
+      /^No chain on EVM matches “stellar”\./,
+    );
+
+    chip("All").click();
+    expect(names()).toEqual(["Stellar Testnet"]);
+
+    // the family's name is searchable too
+    search.value = "evm";
+    search.dispatchEvent(new Event("input"));
+    expect(names()).toEqual(["Base Sepolia", "Sepolia"]);
+  });
+
+  it("hides the family filter when every chain is of one kind", () => {
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+    });
+    expect(root.querySelector<HTMLElement>(".filters")!.hidden).toBe(true);
   });
 
   it("shows the wallet's balance on review, and stops a payment it can't cover", async () => {
@@ -138,9 +204,7 @@ describe("paywall page", () => {
       "NetworkBase Sepolia",
       "Balance0.5 USDC",
     ]);
-    expect(root.querySelector(".due")?.textContent).toBe(
-      "Pay blog.test0.01 USDC≈$0.01",
-    );
+    expect(root.querySelector(".due")?.textContent).toBe("Pay0.01 USDC≈$0.01");
 
     vi.mocked(wallet.balance).mockResolvedValueOnce(5000n);
     root.querySelector<HTMLButtonElement>(".back")!.click();
