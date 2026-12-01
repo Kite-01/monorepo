@@ -249,9 +249,15 @@ export const mount = (options: AppOptions) => {
 
   const chainIcon = (network: string, className: string) => {
     const display = networkDisplay(network, config);
-    return display.icon
-      ? h("img", { className, src: display.icon, alt: "" })
-      : h("span", { className: "tile" }, markup(icons.wallet));
+    const tile = () => h("span", { className: "tile" }, markup(icons.wallet));
+    if (!display.icon) return tile();
+
+    // an icon that won't load falls back to the tile, not a broken image
+    const img = h("img", { className, src: display.icon, alt: "" });
+    img.addEventListener("error", () => img.replaceWith(tile()), {
+      once: true,
+    });
+    return img;
   };
 
   const option = (props: {
@@ -364,7 +370,12 @@ export const mount = (options: AppOptions) => {
         h(
           "span",
           { className: "value" },
-          display.icon && h("img", { src: display.icon, alt: "" }),
+          display.icon &&
+            h("img", {
+              src: display.icon,
+              alt: "",
+              onerror: (event: Event) => (event.target as HTMLElement).remove(),
+            }),
           display.name,
         ),
       ),

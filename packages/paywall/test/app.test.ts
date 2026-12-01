@@ -320,3 +320,28 @@ describe("paywall page", () => {
     expect(buttons(root).some((b) => b.textContent === "Pay")).toBe(true);
   });
 });
+
+describe("chain icons", () => {
+  it("fall back to a wallet tile when they don't load", () => {
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config: {
+        ...config,
+        networks: {
+          "eip155:84532": {
+            name: "Base Sepolia",
+            icon: "https://icons.test/missing.png",
+          },
+        },
+      },
+      url: "https://blog.test/article",
+    });
+
+    const img = root.querySelector<HTMLImageElement>(".option img")!;
+    img.dispatchEvent(new Event("error"));
+
+    expect(root.querySelector(".option img")).toBeNull();
+    expect(root.querySelector(".option .tile")).not.toBeNull();
+  });
+});
