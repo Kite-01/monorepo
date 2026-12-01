@@ -174,7 +174,7 @@ img { display: block; }
 .row .label { flex: none; font-size: 14px; color: var(--muted); }
 .row .value { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; text-align: right; }
 .row .value img, .row .value .tile { width: 20px; height: 20px; flex: none; border-radius: 999px; object-fit: cover; }
-.row .value .wallet-icon, .row .value .tile { border-radius: 6px; }
+.row .value .wallet-icon { border-radius: 6px; }
 .row .value .tile { display: flex; align-items: center; justify-content: center; background: var(--ink); color: #fff; }
 .row .value .tile svg { width: 12px; height: 12px; }
 .row .value .spin { color: var(--muted); }
