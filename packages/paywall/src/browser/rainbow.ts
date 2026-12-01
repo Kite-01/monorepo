@@ -21,8 +21,24 @@ import { getAccount, watchAccount } from "wagmi/actions";
 /** An EVM wallet RainbowKit connected. */
 export type Connected = {
   name: string;
+  icon?: string;
   address: `0x${string}`;
   provider: EIP1193Provider;
+};
+
+type RainbowDetails = { iconUrl?: string | (() => Promise<string>) };
+
+// an EIP-6963 wallet announces its icon; RainbowKit's own wallets carry theirs
+const iconOf = async (connector: Connector) => {
+  if (connector.icon) {
+    return connector.icon;
+  }
+
+  const iconUrl = (connector as { rkDetails?: RainbowDetails }).rkDetails
+    ?.iconUrl;
+  return typeof iconUrl === "function"
+    ? iconUrl().catch(() => undefined)
+    : iconUrl;
 };
 
 // As Kite's checkout sets RainbowKit up: wallets that need no API key, since
@@ -37,6 +53,7 @@ const toConnected = async (
   address: `0x${string}`,
 ): Promise<Connected> => ({
   name: connector.name,
+  icon: await iconOf(connector),
   address,
   provider: (await connector.getProvider()) as EIP1193Provider,
 });

@@ -76,8 +76,8 @@ describe("paywall page", () => {
     );
     expect(chains).toEqual([
       "Base Sepolia",
-      "Stellar Testnet",
       "Gno.land test11",
+      "Stellar Testnet",
     ]);
     expect(root.querySelector(".title")?.textContent).toBe("Payment Required");
     expect(root.querySelector(".price")).toBeNull();
@@ -125,7 +125,7 @@ describe("paywall page", () => {
     );
     expect(
       [...empty.querySelectorAll(".suggestion")].map((b) => b.textContent),
-    ).toEqual(["Base Sepolia", "Stellar Testnet", "Gno.land test11"]);
+    ).toEqual(["Base Sepolia", "Gno.land test11", "Stellar Testnet"]);
 
     empty.querySelector<HTMLButtonElement>(".link")!.click();
     expect(search.value).toBe("");
@@ -171,7 +171,7 @@ describe("paywall page", () => {
     expect(menu().hidden).toBe(false);
     expect(
       [...menu().querySelectorAll(".menu-item")].map((i) => i.textContent),
-    ).toEqual(["All networks", "EVM", "Stellar", "Gno.land"]);
+    ).toEqual(["All networks", "EVM", "Gno.land", "Stellar"]);
     expect(checked()).toEqual(["All networks"]);
 
     tick("EVM");
@@ -180,7 +180,7 @@ describe("paywall page", () => {
     expect(button().querySelector(".count")?.textContent).toBe("1");
 
     tick("Gno.land");
-    expect(names()).toEqual(["Base Sepolia", "Sepolia", "Gno.land test11"]);
+    expect(names()).toEqual(["Base Sepolia", "Gno.land test11", "Sepolia"]);
     expect(button().querySelector(".count")?.textContent).toBe("2");
 
     // with the search, and nothing left: say so and offer what's in the filter
@@ -192,7 +192,7 @@ describe("paywall page", () => {
     );
     expect(
       [...root.querySelectorAll(".suggestion")].map((b) => b.textContent),
-    ).toEqual(["Base Sepolia", "Sepolia", "Gno.land test11"]);
+    ).toEqual(["Base Sepolia", "Gno.land test11", "Sepolia"]);
 
     tick("All networks");
     expect(names()).toEqual(["Stellar Testnet"]);
@@ -252,6 +252,75 @@ describe("paywall page", () => {
     expect(buttons(root).find((b) => b.textContent === "Pay")!.disabled).toBe(
       true,
     );
+  });
+
+  it("formats the balance, and holds Pay until it's known", async () => {
+    let resolve!: (balance: bigint) => void;
+    vi.mocked(wallet.balance).mockReturnValueOnce(
+      new Promise((r) => (resolve = r)),
+    );
+
+    mount({
+      root,
+      paymentRequired: required([stellar]),
+      config,
+      url: "https://blog.test/article",
+    });
+    click(root, "Stellar Testnet");
+    await settle();
+
+    const pay = () => buttons(root).find((b) => b.textContent === "Pay")!;
+    expect(pay().disabled).toBe(true);
+
+    resolve(25290065007n);
+    await settle();
+
+    expect(root.querySelectorAll(".row")[2]!.textContent).toBe(
+      "Balance2,529.0065 USDC",
+    );
+    expect(pay().disabled).toBe(false);
+  });
+
+  it("shows the wallet's icon, and keeps Back while paying, disabled", async () => {
+    connect.mockResolvedValueOnce({
+      ...wallet,
+      icon: "https://icons.test/w.svg",
+    });
+    let sign!: () => void;
+    vi.mocked(wallet.pay).mockReturnValueOnce(
+      new Promise((r) => (sign = () => r({ signature: "0xsig" }))),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response("<p>paid</p>", {
+            headers: { "content-type": "text/html" },
+          }),
+      ),
+    );
+
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+      replaceDocument: vi.fn(),
+    });
+    click(root, "Base Sepolia");
+    await settle();
+
+    expect(
+      root
+        .querySelector<HTMLImageElement>(".row .wallet-icon")!
+        .getAttribute("src"),
+    ).toBe("https://icons.test/w.svg");
+
+    click(root, "Pay");
+    await settle();
+    expect(root.querySelector<HTMLButtonElement>(".back")!.disabled).toBe(true);
+    sign();
+    await settle();
   });
 
   it("says so when no chain can be paid from a browser", () => {

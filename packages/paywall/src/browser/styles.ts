@@ -147,7 +147,8 @@ img { display: block; }
   position: absolute; left: 0; display: flex; align-items: center; justify-content: center;
   width: 40px; height: 40px; border: none; border-radius: 999px; background: none;
 }
-.back:hover { background: var(--soft); }
+.back:hover:enabled { background: var(--soft); }
+.back:disabled { opacity: 0.35; }
 .back svg { width: 20px; height: 20px; }
 
 .group { margin-top: 12px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
@@ -158,9 +159,9 @@ img { display: block; }
 .option:first-child { border-top: none; }
 .option:hover:enabled { background: rgb(244 244 244 / 0.7); }
 .option:disabled > * { opacity: 0.5; }
-.option .icon, .option .tile { width: 40px; height: 40px; flex: none; border-radius: 999px; object-fit: cover; }
+.option .icon, .option .tile { width: 32px; height: 32px; flex: none; border-radius: 999px; object-fit: cover; }
 .option .tile { display: flex; align-items: center; justify-content: center; background: var(--ink); color: #fff; }
-.option .tile svg { width: 20px; height: 20px; }
+.option .tile svg { width: 16px; height: 16px; }
 .option .text { flex: 1; min-width: 0; }
 .option .name { display: block; font-size: 15px; font-weight: 500; }
 .option .sub { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--muted); }
@@ -172,7 +173,10 @@ img { display: block; }
 .row:first-child { border-top: none; }
 .row .label { flex: none; font-size: 14px; color: var(--muted); }
 .row .value { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; text-align: right; }
-.row .value img { width: 20px; height: 20px; border-radius: 999px; }
+.row .value img, .row .value .tile { width: 20px; height: 20px; flex: none; border-radius: 999px; object-fit: cover; }
+.row .value .wallet-icon, .row .value .tile { border-radius: 6px; }
+.row .value .tile { display: flex; align-items: center; justify-content: center; background: var(--ink); color: #fff; }
+.row .value .tile svg { width: 12px; height: 12px; }
 .row .value .spin { color: var(--muted); }
 .due { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); }
 .due .label { font-size: 14px; font-weight: 500; }

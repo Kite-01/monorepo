@@ -2,8 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { getAddress, recoverTypedDataAddress } from "viem";
-import { chainFor, chainIdOf, walletFor } from "../src/browser/evm";
-import { WalletError } from "../src/browser/wallet";
+import { chainFor, chainIdOf, evmWallet } from "../src/wallets/evm";
+import { WalletError } from "../src/wallets/wallet";
 import { base } from "./fixtures";
 
 const account = privateKeyToAccount(generatePrivateKey());
@@ -39,8 +39,6 @@ const fakeProvider = (options: { chainId?: number; reject?: string } = {}) => {
   return { provider: { request } as never, calls, chainId: () => chainId };
 };
 
-const context = { config: {}, assets: "/", site: "blog.test" };
-
 const connected = (provider: never) => ({
   name: "MetaMask",
   address: account.address,
@@ -54,17 +52,14 @@ describe("evm", () => {
   });
 
   it("describes the chain for RainbowKit with Kite's name and viem's public RPC", async () => {
-    const known = await chainFor("eip155:84532", {
-      ...context,
-      config: { networks: { "eip155:84532": { name: "Base Sepolia (Kite)" } } },
-    });
+    const known = await chainFor("eip155:84532", "Base Sepolia (Kite)");
     expect(known).toMatchObject({
       id: 84532,
       name: "Base Sepolia (Kite)",
       rpcUrls: { default: { http: ["https://sepolia.base.org"] } },
     });
 
-    const unknown = await chainFor("eip155:4242424242", context);
+    const unknown = await chainFor("eip155:4242424242");
     expect(unknown).toMatchObject({
       id: 4242424242,
       name: "eip155:4242424242",
@@ -74,7 +69,7 @@ describe("evm", () => {
 
   it("switches chain and signs an EIP-3009 authorization for the requirements", async () => {
     const wallet = fakeProvider();
-    const payer = walletFor(connected(wallet.provider), context);
+    const payer = evmWallet(connected(wallet.provider));
 
     const payload = (await payer.pay(base)) as {
       signature: `0x${string}`;
@@ -130,7 +125,7 @@ describe("evm", () => {
     });
     vi.stubGlobal("fetch", rpc);
 
-    const payer = walletFor(connected(wallet.provider), context);
+    const payer = evmWallet(connected(wallet.provider));
 
     expect(await payer.balance(base)).toBe(1_234_567n);
     expect(String(rpc.mock.calls[0]![0])).toMatch(
@@ -145,7 +140,7 @@ describe("evm", () => {
 
   it("doesn't switch a wallet already on the chain", async () => {
     const wallet = fakeProvider({ chainId: 84532 });
-    await walletFor(connected(wallet.provider), context).pay(base);
+    await evmWallet(connected(wallet.provider)).pay(base);
     expect(wallet.calls).not.toContain("wallet_switchEthereumChain");
   });
 
@@ -155,14 +150,14 @@ describe("evm", () => {
       reject: "eth_signTypedData_v4",
     });
     await expect(
-      walletFor(connected(wallet.provider), context).pay(base),
+      evmWallet(connected(wallet.provider)).pay(base),
     ).rejects.toThrow("You declined the payment in your wallet");
   });
 
   it("says so when the payer won't switch chain", async () => {
     const wallet = fakeProvider({ reject: "wallet_switchEthereumChain" });
     await expect(
-      walletFor(connected(wallet.provider), context).pay(base),
+      evmWallet(connected(wallet.provider)).pay(base),
     ).rejects.toThrow(/Switch your wallet's network/);
   });
 });

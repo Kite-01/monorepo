@@ -47,6 +47,36 @@ The payer picks from the chains in `accepts` that a browser wallet can pay on:
 
 Every chain of a supported kind works without changes to this package. Each kind of chain is a separate chunk of the page's script, loaded when the payer picks one of its chains.
 
+## Paying from your own page
+
+`@kite-01/paywall/wallets` is what the paywall pays with, without its page: for a checkout of your own, such as Kite's. Connect the wallet however your page does, wrap it, and send the payment with `submit`:
+
+```ts
+import {
+  evmWallet,
+  stellarWallet,
+  gnoWallet,
+  submit,
+} from "@kite-01/paywall/wallets";
+
+const wallet = evmWallet({ name: "MetaMask", address, provider });
+// or stellarWallet({ name, address, signAuthEntry }), or gnoWallet({ adena, address })
+
+const requirements = paymentRequired.accepts[0];
+const balance = await wallet.balance(requirements); // base units, or null
+const payload = await wallet.pay(requirements);
+
+const result = await submit({
+  url,
+  required: paymentRequired,
+  accepted: requirements,
+  payload,
+});
+// result.kind: "paid", "refused", "pending" or "failed"
+```
+
+It imports `viem`, `@x402/evm`, `@stellar/stellar-sdk` and `@x402/stellar` rather than bundling them, so install those alongside it.
+
 ## Serving the script yourself
 
 The page loads its script, fonts and RainbowKit's stylesheet from this version of the package on jsDelivr. If your Content Security Policy only allows scripts from your own origin, serve this package's `dist/browser/` folder yourself and point `scriptUrl` at its `paywall.js`:

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createGno, paymentTx, ugnotOf, type Adena } from "../src/browser/gno";
+import { createGno } from "../src/browser/gno";
+import { gnoWallet, paymentTx, ugnotOf, type Adena } from "../src/wallets/gno";
 import { gno } from "./fixtures";
 
 const ok = <T>(data: T) => ({
@@ -84,5 +85,16 @@ describe("ugnotOf", () => {
     expect(ugnotOf("5foo,250ugnot")).toBe(250n);
     expect(ugnotOf("")).toBe(0n);
     expect(ugnotOf(undefined)).toBeNull();
+  });
+});
+
+describe("gnoWallet", () => {
+  it("pays with an Adena account another page connected", async () => {
+    const adena = fakeAdena();
+    const wallet = gnoWallet({ adena, address: "g1payer" });
+
+    expect(wallet.name).toBe("Adena");
+    expect(await wallet.pay(gno)).toEqual({ transaction: "c2lnbmVk" });
+    expect(adena.AddEstablish).not.toHaveBeenCalled();
   });
 });

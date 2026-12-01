@@ -16,6 +16,31 @@ export const formatUnits = (amount: string, decimals: number) => {
   return fraction ? `${whole}.${fraction}` : whole;
 };
 
+/**
+ * A base-unit amount for people: digits grouped, and at most `maxFraction`
+ * decimals, rounded down, so a balance never reads as more than it is.
+ */
+export const formatAmount = (
+  units: bigint | string,
+  decimals: number,
+  maxFraction = decimals,
+) => {
+  const exact = formatUnits(units.toString(), decimals);
+  if (!/^\d+(\.\d+)?$/.test(exact)) {
+    return exact;
+  }
+
+  const [whole = "0", fraction = ""] = exact.split(".");
+  const kept = fraction.slice(0, maxFraction).replace(/0+$/, "");
+  const grouped = BigInt(whole).toLocaleString("en-US");
+
+  if (!kept && whole === "0" && /[1-9]/.test(fraction)) {
+    return `<0.${"0".repeat(Math.max(maxFraction - 1, 0))}1`;
+  }
+
+  return kept ? `${grouped}.${kept}` : grouped;
+};
+
 export const formatPrice = (price: string | number, currency: string) => {
   const amount = Number(price);
   try {
@@ -78,6 +103,6 @@ export const chainAmount = (
     return null;
   }
 
-  const amount = formatUnits(requirements.amount, display.decimals);
+  const amount = formatAmount(requirements.amount, display.decimals);
   return display.symbol ? `${amount} ${display.symbol}` : amount;
 };
