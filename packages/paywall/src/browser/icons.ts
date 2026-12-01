@@ -14,8 +14,8 @@ export const icons = {
   chevronLeft: svg('<path d="M15 6l-6 6l6 6"/>'),
   chevronRight: svg('<path d="M9 6l6 6l-6 6"/>'),
   filter: svg('<path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/>'),
-  searchOff: svg(
-    '<path d="M5.039 5.062a7 7 0 0 0 9.91 9.89m1.584 -2.434a7 7 0 0 0 -9.038 -9.057"/><path d="M3 3l18 18"/>',
+  searchQuestion: svg(
+    '<path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/><path d="M10 13v.01"/><path d="M10 10a1.5 1.5 0 1 0 -1.14 -2.474"/>',
   ),
   check: svg('<path d="M5 12l5 5l10 -10"/>'),
   loader: svg('<path d="M12 3a9 9 0 1 0 9 9"/>'),

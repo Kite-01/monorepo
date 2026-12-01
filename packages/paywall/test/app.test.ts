@@ -171,7 +171,7 @@ describe("paywall page", () => {
     expect(menu().hidden).toBe(false);
     expect(
       [...menu().querySelectorAll(".menu-item")].map((i) => i.textContent),
-    ).toEqual(["All networks4", "EVM2", "Stellar1", "Gno.land1"]);
+    ).toEqual(["All networks", "EVM", "Stellar", "Gno.land"]);
     expect(checked()).toEqual(["All networks"]);
 
     tick("EVM");

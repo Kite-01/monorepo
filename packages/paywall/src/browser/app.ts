@@ -530,7 +530,7 @@ export const mount = (options: AppOptions) => {
           : payable.filter((accepted) => !inPicked(accepted));
 
         empty.replaceChildren(
-          h("span", { className: "empty-art" }, markup(icons.searchOff)),
+          h("span", { className: "empty-art" }, markup(icons.searchQuestion)),
           h(
             "p",
             { className: "empty-title" },
@@ -593,7 +593,6 @@ export const mount = (options: AppOptions) => {
 
       const checkbox = (props: {
         label: string;
-        count: number;
         checked: boolean;
         onchange: () => void;
       }) => {
@@ -608,7 +607,6 @@ export const mount = (options: AppOptions) => {
           input,
           h("span", { className: "box" }, markup(icons.check)),
           h("span", { className: "menu-label" }, props.label),
-          h("span", { className: "menu-count" }, String(props.count)),
         );
       };
 
@@ -625,7 +623,6 @@ export const mount = (options: AppOptions) => {
         menu.replaceChildren(
           checkbox({
             label: "All networks",
-            count: payable.length,
             checked: !picked.size,
             onchange: () => {
               picked.clear();
@@ -636,7 +633,6 @@ export const mount = (options: AppOptions) => {
           ...kinds.map((kind) =>
             checkbox({
               label: nameOf(kind),
-              count: payable.filter((a) => familyOf(a.network) === kind).length,
               checked: picked.has(kind),
               onchange: () => {
                 if (picked.has(kind)) picked.delete(kind);
