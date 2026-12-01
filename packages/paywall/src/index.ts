@@ -31,12 +31,15 @@ const escapeHtml = (value: string) => {
 };
 
 const scriptJson = (value: unknown) => {
-  return JSON.stringify(value)
-    .replaceAll("<", "\\u003c")
-    .replaceAll(">", "\\u003e")
-    .replaceAll("&", "\\u0026")
-    .replaceAll("", "\\u2028")
-    .replaceAll("", "\\u2029");
+  return (
+    JSON.stringify(value)
+      .replaceAll("<", "\\u003c")
+      .replaceAll(">", "\\u003e")
+      .replaceAll("&", "\\u0026")
+      // the line and paragraph separators, written as escapes so no editor drops them
+      .replaceAll("\u2028", "\\u2028")
+      .replaceAll("\u2029", "\\u2029")
+  );
 };
 
 /**

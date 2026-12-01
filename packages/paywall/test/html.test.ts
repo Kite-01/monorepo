@@ -46,6 +46,16 @@ describe("paywall", () => {
     );
   });
 
+  it("escapes line and paragraph separators, and nothing else", () => {
+    const odd = required();
+    odd.resource.description = "one\u2028two\u2029three";
+
+    const html = paywall().generateHtml(odd);
+
+    expect(html).toContain("one\\u2028two\\u2029three");
+    expect(dataOf(html).paymentRequired).toEqual(odd);
+  });
+
   it("passes the page only the price, currency and networks", () => {
     const html = paywall().generateHtml(required(), {
       price: "0.01",
