@@ -160,8 +160,20 @@ export const mount = (options: AppOptions) => {
       : null;
 
   let query = "";
-  let family: string | null = null;
+  // the families the chains are narrowed to; none means every family
+  const picked = new Set<string>();
+  let menuOpen = false;
   const balances = new Map<Wallet, Balance>();
+
+  const closeMenu = () => {
+    if (!menuOpen) return;
+    menuOpen = false;
+    render();
+  };
+  document.addEventListener("click", closeMenu);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMenu();
+  });
 
   const set = (next: State, nextError: string | null = null) => {
     state = next;
@@ -183,6 +195,7 @@ export const mount = (options: AppOptions) => {
   };
 
   const connect = async (accepted: PaymentRequirements) => {
+    menuOpen = false;
     set({ step: "choose", connecting: accepted });
     try {
       const family = await loadFamily(accepted.network);
@@ -407,7 +420,6 @@ export const mount = (options: AppOptions) => {
       "Access to protected content";
     return [
       h("h1", { className: "title" }, "Payment required"),
-      price && h("p", { className: "price" }, price),
       h(
         "p",
         { className: "description" },
@@ -449,12 +461,16 @@ export const mount = (options: AppOptions) => {
       const kinds = [
         ...new Set(payable.map((accepted) => familyOf(accepted.network)!)),
       ];
-      if (family && !kinds.includes(family)) family = null;
+      for (const kind of picked) if (!kinds.includes(kind)) picked.delete(kind);
+
+      const inPicked = (accepted: PaymentRequirements) => {
+        return !picked.size || picked.has(familyOf(accepted.network)!);
+      };
 
       const matches = (accepted: PaymentRequirements) => {
-        const kind = familyOf(accepted.network)!;
-        if (family && kind !== family) return false;
+        if (!inPicked(accepted)) return false;
 
+        const kind = familyOf(accepted.network)!;
         const needle = query.trim().toLowerCase();
         return (
           !needle ||
@@ -466,29 +482,25 @@ export const mount = (options: AppOptions) => {
         );
       };
 
+      const nameOf = (kind: string) => familyNames[kind] ?? kind;
+      const pickedNames = () => {
+        const names = kinds.filter((kind) => picked.has(kind)).map(nameOf);
+        return names.length > 1
+          ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`
+          : (names[0] ?? "");
+      };
+
+      const reset = () => {
+        query = "";
+        picked.clear();
+        menuOpen = false;
+        search.value = "";
+        refresh();
+        search.focus();
+      };
+
       const list = h("div", { className: "group" });
-      const emptyText = h("span", {});
-      const empty = h(
-        "div",
-        { className: "empty" },
-        emptyText,
-        h(
-          "button",
-          {
-            className: "clear",
-            type: "button",
-            onclick: () => {
-              query = "";
-              family = null;
-              search.value = "";
-              chips();
-              fill();
-              search.focus();
-            },
-          },
-          "Show all chains",
-        ),
-      );
+      const empty = h("div", { className: "empty", role: "status" });
 
       const fill = () => {
         const shown = payable.filter(matches);
@@ -505,39 +517,138 @@ export const mount = (options: AppOptions) => {
         );
         list.hidden = !shown.length;
         empty.hidden = !!shown.length;
+        if (shown.length) return;
 
-        const where = family ? ` on ${familyNames[family] ?? family}` : "";
-        emptyText.textContent = query.trim()
-          ? `No chain${where} matches “${query.trim()}”.`
-          : `No chain${where}.`;
-      };
+        // nothing to show: say why, and offer chains that would do instead
+        const needle = query.trim();
+        const scope = picked.size ? `${pickedNames()} ` : "";
+        const fallback = payable.filter(inPicked).length
+          ? payable.filter(inPicked)
+          : payable;
+        const others = needle
+          ? fallback
+          : payable.filter((accepted) => !inPicked(accepted));
 
-      // only when there's more than one kind to choose between
-      const filters = h("div", {
-        className: "filters",
-        role: "group",
-        "aria-label": "Network family",
-      });
-      filters.hidden = kinds.length < 2;
-      const chips = () => {
-        filters.replaceChildren(
-          ...[null, ...kinds].map((kind) =>
-            h(
-              "button",
-              {
-                className: "chip",
-                type: "button",
-                "aria-pressed": String(family === kind),
-                onclick: () => {
-                  family = kind;
-                  chips();
-                  fill();
+        empty.replaceChildren(
+          h("span", { className: "empty-art" }, markup(icons.searchOff)),
+          h(
+            "p",
+            { className: "empty-title" },
+            needle
+              ? `No ${scope}chain called “${needle}”`
+              : `No ${scope}chains here`,
+          ),
+          h(
+            "p",
+            { className: "empty-text" },
+            `This site takes payments on ${payable.length === 1 ? "one chain" : `${payable.length} chains`}. Pay on one of these instead:`,
+          ),
+          h(
+            "div",
+            { className: "suggestions" },
+            ...others.slice(0, 3).map((accepted) =>
+              h(
+                "button",
+                {
+                  className: "suggestion",
+                  type: "button",
+                  disabled: !!connecting,
+                  onclick: () => connect(accepted),
                 },
-              },
-              kind ? (familyNames[kind] ?? kind) : "All",
+                chainIcon(accepted.network, "icon"),
+                networkDisplay(accepted.network, config).name,
+              ),
             ),
           ),
+          h(
+            "button",
+            { className: "link", type: "button", onclick: reset },
+            picked.size ? "Clear the search and filters" : "Clear the search",
+          ),
         );
+      };
+
+      // a filter beside the search, when the chains are of more than one family
+      const filterButton = h(
+        "button",
+        {
+          className: "filter-button",
+          type: "button",
+          "aria-haspopup": "true",
+          "aria-label": "Filter by network",
+          onclick: (event: Event) => {
+            event.stopPropagation();
+            menuOpen = !menuOpen;
+            refresh();
+          },
+        },
+        markup(icons.filter),
+      );
+      const menu = h("div", {
+        className: "menu",
+        role: "group",
+        "aria-label": "Networks",
+        onclick: (event: Event) => event.stopPropagation(),
+      });
+
+      const checkbox = (props: {
+        label: string;
+        count: number;
+        checked: boolean;
+        onchange: () => void;
+      }) => {
+        const input = h("input", {
+          type: "checkbox",
+          onchange: props.onchange,
+        }) as HTMLInputElement;
+        input.checked = props.checked;
+        return h(
+          "label",
+          { className: "menu-item" },
+          input,
+          h("span", { className: "box" }, markup(icons.check)),
+          h("span", { className: "menu-label" }, props.label),
+          h("span", { className: "menu-count" }, String(props.count)),
+        );
+      };
+
+      const refresh = () => {
+        filterButton.setAttribute("aria-expanded", String(menuOpen));
+        filterButton.classList.toggle("active", picked.size > 0);
+        filterButton.replaceChildren(
+          markup(icons.filter),
+          picked.size
+            ? h("span", { className: "count" }, String(picked.size))
+            : "",
+        );
+        menu.hidden = !menuOpen;
+        menu.replaceChildren(
+          checkbox({
+            label: "All networks",
+            count: payable.length,
+            checked: !picked.size,
+            onchange: () => {
+              picked.clear();
+              refresh();
+            },
+          }),
+          h("hr", { className: "menu-divider" }),
+          ...kinds.map((kind) =>
+            checkbox({
+              label: nameOf(kind),
+              count: payable.filter((a) => familyOf(a.network) === kind).length,
+              checked: picked.has(kind),
+              onchange: () => {
+                if (picked.has(kind)) picked.delete(kind);
+                else picked.add(kind);
+                // every family ticked is the same as all of them
+                if (picked.size === kinds.length) picked.clear();
+                refresh();
+              },
+            }),
+          ),
+        );
+        fill();
       };
 
       const search = h("input", {
@@ -554,14 +665,18 @@ export const mount = (options: AppOptions) => {
         },
       }) as HTMLInputElement;
       search.value = query;
-      chips();
-      fill();
+      refresh();
 
       return [
         ...summary(),
         h("h2", { className: "question" }, "How would you like to pay?"),
-        h("label", { className: "search" }, markup(icons.search), search),
-        filters,
+        h(
+          "div",
+          { className: "search-row" },
+          h("label", { className: "search" }, markup(icons.search), search),
+          kinds.length > 1 &&
+            h("div", { className: "filter" }, filterButton, menu),
+        ),
         list,
         empty,
         errorNote(),

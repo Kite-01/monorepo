@@ -63,7 +63,7 @@ beforeEach(() => {
 });
 
 describe("paywall page", () => {
-  it("says payment is required, the price, what it's for, then the chains", () => {
+  it("says payment is required and what for, then lists the chains", () => {
     mount({
       root,
       paymentRequired: required(),
@@ -80,7 +80,7 @@ describe("paywall page", () => {
       "Gno.land test11",
     ]);
     expect(root.querySelector(".title")?.textContent).toBe("Payment required");
-    expect(root.querySelector(".price")?.textContent).toMatch(/^\$0\.01$/);
+    expect(root.querySelector(".price")).toBeNull();
     expect(root.querySelector(".description")?.textContent).toBe(
       "A short article. To access this content, please pay $0.01.",
     );
@@ -120,14 +120,19 @@ describe("paywall page", () => {
     expect(names()).toEqual([]);
     const empty = root.querySelector<HTMLElement>(".empty")!;
     expect(empty.hidden).toBe(false);
-    expect(empty.textContent).toBe("No chain matches “solana”.Show all chains");
+    expect(empty.querySelector(".empty-title")?.textContent).toBe(
+      "No chain called “solana”",
+    );
+    expect(
+      [...empty.querySelectorAll(".suggestion")].map((b) => b.textContent),
+    ).toEqual(["Base Sepolia", "Stellar Testnet", "Gno.land test11"]);
 
-    empty.querySelector("button")!.click();
+    empty.querySelector<HTMLButtonElement>(".link")!.click();
     expect(search.value).toBe("");
     expect(names()).toHaveLength(3);
   });
 
-  it("filters by network family, alone or with the search", () => {
+  it("filters by one or more network families from the dropdown", () => {
     const sepolia = { ...base, network: "eip155:11155111" as const };
     mount({
       root,
@@ -143,48 +148,77 @@ describe("paywall page", () => {
     });
 
     const names = () =>
-      [...root.querySelectorAll(".option")].map((c) => c.textContent);
-    const chip = (name: string) =>
-      [...root.querySelectorAll<HTMLButtonElement>(".chip")].find(
-        (c) => c.textContent === name,
+      [...root.querySelectorAll(".group .option")].map((c) => c.textContent);
+    const button = () =>
+      root.querySelector<HTMLButtonElement>(".filter-button")!;
+    const menu = () => root.querySelector<HTMLElement>(".menu")!;
+    const item = (label: string) =>
+      [...menu().querySelectorAll<HTMLLabelElement>(".menu-item")].find(
+        (i) => i.querySelector(".menu-label")!.textContent === label,
       )!;
+    const tick = (label: string) => {
+      const input = item(label).querySelector("input")!;
+      input.checked = !input.checked;
+      input.dispatchEvent(new Event("change"));
+    };
+    const checked = () =>
+      [...menu().querySelectorAll<HTMLLabelElement>(".menu-item")]
+        .filter((i) => i.querySelector("input")!.checked)
+        .map((i) => i.querySelector(".menu-label")!.textContent);
 
+    expect(menu().hidden).toBe(true);
+    button().click();
+    expect(menu().hidden).toBe(false);
     expect(
-      [...root.querySelectorAll(".chip")].map((c) => c.textContent),
-    ).toEqual(["All", "EVM", "Stellar", "Gno.land"]);
+      [...menu().querySelectorAll(".menu-item")].map((i) => i.textContent),
+    ).toEqual(["All networks4", "EVM2", "Stellar1", "Gno.land1"]);
+    expect(checked()).toEqual(["All networks"]);
 
-    chip("EVM").click();
+    tick("EVM");
     expect(names()).toEqual(["Base Sepolia", "Sepolia"]);
-    expect(chip("EVM").getAttribute("aria-pressed")).toBe("true");
+    expect(checked()).toEqual(["EVM"]);
+    expect(button().querySelector(".count")?.textContent).toBe("1");
 
+    tick("Gno.land");
+    expect(names()).toEqual(["Base Sepolia", "Sepolia", "Gno.land test11"]);
+    expect(button().querySelector(".count")?.textContent).toBe("2");
+
+    // with the search, and nothing left: say so and offer what's in the filter
     const search = root.querySelector<HTMLInputElement>(".search-input")!;
-    search.value = "base";
-    search.dispatchEvent(new Event("input"));
-    expect(names()).toEqual(["Base Sepolia"]);
-
     search.value = "stellar";
     search.dispatchEvent(new Event("input"));
-    expect(root.querySelector(".empty")?.textContent).toMatch(
-      /^No chain on EVM matches “stellar”\./,
+    expect(root.querySelector(".empty-title")?.textContent).toBe(
+      "No EVM or Gno.land chain called “stellar”",
     );
+    expect(
+      [...root.querySelectorAll(".suggestion")].map((b) => b.textContent),
+    ).toEqual(["Base Sepolia", "Sepolia", "Gno.land test11"]);
 
-    chip("All").click();
+    tick("All networks");
     expect(names()).toEqual(["Stellar Testnet"]);
+    expect(button().querySelector(".count")).toBeNull();
 
-    // the family's name is searchable too
-    search.value = "evm";
+    // every family ticked is all of them
+    search.value = "";
     search.dispatchEvent(new Event("input"));
-    expect(names()).toEqual(["Base Sepolia", "Sepolia"]);
+    tick("EVM");
+    tick("Stellar");
+    tick("Gno.land");
+    expect(checked()).toEqual(["All networks"]);
+
+    // a click elsewhere closes it
+    document.body.click();
+    expect(menu().hidden).toBe(true);
   });
 
-  it("hides the family filter when every chain is of one kind", () => {
+  it("has no filter when every chain is of one kind", () => {
     mount({
       root,
       paymentRequired: required([base]),
       config,
       url: "https://blog.test/article",
     });
-    expect(root.querySelector<HTMLElement>(".filters")!.hidden).toBe(true);
+    expect(root.querySelector(".filter-button")).toBeNull();
   });
 
   it("shows the wallet's balance on review, and stops a payment it can't cover", async () => {

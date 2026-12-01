@@ -69,7 +69,7 @@ Otherwise there's nothing to set.
 
 ## Look
 
-The page is one card in the middle of the screen, in the style of Kite's checkout (the `/pay` page on a Kite server). It says "Payment required", the price in large type, and "Access to protected content. To access this content, please pay $0.01.", with the route's `description` in place of "Access to protected content" when there is one. Under "How would you like to pay?" are a search box and, when the chains are of more than one kind, filters for each kind (EVM, Stellar, Gno.land), then the chains by name. Picking one connects a wallet and shows a review: the wallet, the network, its balance in the token it would pay with, the amount, and Pay. "Powered by Kite" sits under the card. Its fonts (DM Sans and Bricolage Grotesque) ship next to its script.
+The page is one card in the middle of the screen, in the style of Kite's checkout (the `/pay` page on a Kite server). It says "Payment required" and "Access to protected content. To access this content, please pay $0.01.", with the route's `description` in place of "Access to protected content" when there is one. Under "How would you like to pay?" are a search box and, when the chains are of more than one kind, a filter beside it whose dropdown narrows them to one or more kinds (EVM, Stellar, Gno.land), then the chains by name. When nothing matches, it says what didn't and offers a few chains to pay on instead. Picking a chain connects a wallet and shows a review: the wallet, the network, its balance in the token it would pay with, the amount, and Pay. "Powered by Kite" sits under the card. Its fonts (DM Sans and Bricolage Grotesque) ship next to its script.
 
 ## Content Security Policy
 
