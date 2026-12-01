@@ -68,9 +68,13 @@ paywall({
 - `price`, `currency`: shown above the chains. The middleware sends the route's.
 - `scriptUrl`: where the browser loads the page's script. It defaults to this version on jsDelivr. To serve it yourself, serve this package's `dist/browser/` folder and point `scriptUrl` at its `paywall.js`.
 
+## Look
+
+The page looks like Kite's checkout (the `/pay` page on a Kite server): the order on the left, the payment on the right, in DM Sans and Bricolage Grotesque. Its fonts ship next to its script, so it loads nothing from anywhere else; a black bar marks a testnet page.
+
 ## Content Security Policy
 
-The page has one inline JSON `<script>` (not executed) and loads its module from `scriptUrl`. Allow that origin in `script-src`, wallet icons and chain icons in `img-src`, and the RPCs above and your own origin in `connect-src`.
+The page has one inline JSON `<script>` (not executed) and an inline `<style>`, and loads its module and fonts from `scriptUrl`'s folder. Allow that origin in `script-src` and `font-src`, `'unsafe-inline'` in `style-src`, wallet and chain icons in `img-src`, and the RPCs above and your own origin in `connect-src`.
 
 ## License
 

@@ -13,7 +13,14 @@ const boot = () => {
   const root = document.createElement("div");
   document.body.replaceChildren(root);
 
-  mount({ root, paymentRequired, config, url: location.href });
+  mount({
+    root,
+    paymentRequired,
+    config,
+    url: location.href,
+    // the fonts sit next to this script, wherever it's served from
+    assets: import.meta.url.replace(/[^/]*$/, ""),
+  });
 };
 
 if (document.readyState === "loading") {

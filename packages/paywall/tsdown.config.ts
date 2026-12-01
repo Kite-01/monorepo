@@ -17,5 +17,17 @@ export default defineConfig([
     minify: true,
     deps: { alwaysBundle: () => true, onlyBundle: false },
     clean: false,
+    copy: [
+      ...["dm-sans", "bricolage-grotesque"].flatMap((font) => [
+        {
+          from: `node_modules/@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`,
+          to: "dist/browser/fonts",
+        },
+        {
+          from: `node_modules/@fontsource-variable/${font}/LICENSE`,
+          to: `dist/browser/fonts/${font}`,
+        },
+      ]),
+    ],
   },
 ]);

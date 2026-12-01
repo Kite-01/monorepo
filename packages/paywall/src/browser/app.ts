@@ -11,13 +11,19 @@ import {
   networkDisplay,
   shortAddress,
 } from "./format";
+import { icons, kiteMark } from "./icons";
 import { styles } from "./styles";
 import { submit, type Submitted } from "./submit";
 import { WalletError, type Wallet, type WalletOption } from "./wallet";
 
 type State =
-  | { step: "choose" }
-  | { step: "connecting"; accepted: PaymentRequirements }
+  | { step: "choose"; connecting?: PaymentRequirements }
+  | {
+      step: "wallets";
+      accepted: PaymentRequirements;
+      options: WalletOption[];
+      pick: (option: WalletOption | null) => void;
+    }
   | { step: "connected"; accepted: PaymentRequirements; wallet: Wallet }
   | {
       step: "paying";
@@ -58,6 +64,13 @@ const h = (
   return element;
 };
 
+// Only for the fixed markup in ./icons, never for data.
+const markup = (html: string, className?: string) => {
+  const span = h("span", { className });
+  span.innerHTML = html;
+  return span;
+};
+
 const messageOf = (error: unknown) => {
   if (error instanceof WalletError) return error.message;
   const message = (error as { message?: unknown })?.message;
@@ -72,6 +85,8 @@ export type AppOptions = {
   config: PaywallConfig;
   /** The URL that's paid for: the page's own. */
   url: string;
+  /** Where the page's fonts are, ending in a slash. */
+  assets?: string;
   /** Replaces the page with a paid HTML response. */
   replaceDocument?: (html: string) => void;
 };
@@ -91,8 +106,17 @@ export const mount = (options: AppOptions) => {
     });
 
   const style = document.createElement("style");
-  style.textContent = styles;
+  style.textContent = styles(options.assets ?? "");
   document.head.append(style);
+
+  const host = (() => {
+    try {
+      return new URL(required.resource?.url ?? url).host;
+    } catch {
+      return "";
+    }
+  })();
+  const merchantName = config.appName ?? host;
 
   const set = (next: State, nextError: string | null = null) => {
     state = next;
@@ -100,56 +124,23 @@ export const mount = (options: AppOptions) => {
     render();
   };
 
-  const choose = (walletOptions: WalletOption[]) => {
-    return new Promise<WalletOption | null>((resolve) => {
-      const close = (option: WalletOption | null) => {
-        dialog.remove();
-        resolve(option);
-      };
-
-      const dialog = h(
-        "div",
-        { className: "dialog", role: "dialog", "aria-modal": "true" },
-        h(
-          "div",
-          { className: "card" },
-          h("p", { className: "label" }, "Choose a wallet"),
-          h(
-            "div",
-            { className: "chains" },
-            ...walletOptions.map((option) =>
-              h(
-                "button",
-                {
-                  className: "chain",
-                  type: "button",
-                  onclick: () => close(option),
-                },
-                option.icon
-                  ? h("img", { src: option.icon, alt: "" })
-                  : h("span", { className: "dot" }),
-                h("span", { className: "name" }, option.name),
-              ),
-            ),
-          ),
-          h(
-            "button",
-            {
-              className: "secondary",
-              type: "button",
-              onclick: () => close(null),
-            },
-            "Cancel",
-          ),
-        ),
-      );
-
-      document.body.append(dialog);
-    });
-  };
-
   const connect = async (accepted: PaymentRequirements) => {
-    set({ step: "connecting", accepted });
+    set({ step: "choose", connecting: accepted });
+
+    const choose = (walletOptions: WalletOption[]) => {
+      return new Promise<WalletOption | null>((resolve) => {
+        set({
+          step: "wallets",
+          accepted,
+          options: walletOptions,
+          pick: (option) => {
+            set({ step: "choose", connecting: option ? accepted : undefined });
+            resolve(option);
+          },
+        });
+      });
+    };
+
     try {
       const family = await loadFamily(accepted.network);
       const wallet = await family.connect(accepted, { config, choose });
@@ -217,8 +208,9 @@ export const mount = (options: AppOptions) => {
       step: "paying",
       accepted,
       wallet,
-      status: "Confirm the payment in your wallet…",
+      status: "Confirm the payment in your wallet",
     });
+
     let payload: Record<string, unknown>;
     try {
       payload = await wallet.pay(accepted);
@@ -227,7 +219,7 @@ export const mount = (options: AppOptions) => {
       return;
     }
 
-    set({ step: "paying", accepted, wallet, status: "Settling the payment…" });
+    set({ step: "paying", accepted, wallet, status: "Settling the payment" });
     try {
       await finish(
         accepted,
@@ -238,202 +230,355 @@ export const mount = (options: AppOptions) => {
     }
   };
 
-  const chainButton = (accepted: PaymentRequirements, disabled: boolean) => {
-    const display = networkDisplay(accepted.network, config);
-    const amount = chainAmount(accepted, display);
+  const price =
+    config.price !== undefined && config.currency
+      ? formatPrice(config.price, config.currency)
+      : null;
 
+  const chainIcon = (network: string, className: string) => {
+    const display = networkDisplay(network, config);
+    return display.icon
+      ? h("img", { className, src: display.icon, alt: "" })
+      : h("span", { className: "tile" }, markup(icons.wallet));
+  };
+
+  const option = (props: {
+    icon: Node;
+    title: string;
+    description?: string | null;
+    busy?: boolean;
+    disabled?: boolean;
+    onclick: () => void;
+  }) => {
     return h(
       "button",
       {
-        className: "chain",
+        className: "option",
         type: "button",
-        disabled,
-        onclick: () => connect(accepted),
+        disabled: props.disabled,
+        onclick: props.onclick,
       },
-      display.icon
-        ? h("img", { src: display.icon, alt: "" })
-        : h("span", { className: "dot" }),
-      h("span", { className: "name" }, display.name),
-      amount && h("span", { className: "amount" }, amount),
+      props.icon,
+      h(
+        "span",
+        { className: "text" },
+        h("span", { className: "name" }, props.title),
+        props.description && h("span", { className: "sub" }, props.description),
+      ),
+      props.busy
+        ? markup(icons.loader, "end spin")
+        : markup(icons.chevronRight, "end"),
     );
   };
 
-  const selected = (accepted: PaymentRequirements, changeable: boolean) => {
-    const display = networkDisplay(accepted.network, config);
+  const sheetHeader = (title: string, onBack?: () => void) => {
     return h(
-      "div",
-      { className: "selected" },
-      display.icon
-        ? h("img", { src: display.icon, alt: "" })
-        : h("span", { className: "dot" }),
-      h("span", { className: "name" }, display.name),
-      changeable &&
+      "header",
+      { className: "sheet-header" },
+      onBack &&
         h(
           "button",
           {
-            className: "change",
+            className: "back",
             type: "button",
-            onclick: () => set({ step: "choose" }),
+            "aria-label": "Back",
+            onclick: onBack,
           },
-          "Change",
+          markup(icons.chevronLeft),
         ),
+      h("h2", {}, title),
     );
   };
 
-  const details = (accepted: PaymentRequirements, wallet?: Wallet) => {
+  const errorNote = () => {
+    return (
+      error &&
+      h(
+        "div",
+        { className: "error", role: "alert" },
+        markup(icons.alert),
+        h("div", {}, error),
+      )
+    );
+  };
+
+  const review = (accepted: PaymentRequirements, wallet: Wallet) => {
     const display = networkDisplay(accepted.network, config);
     const amount = chainAmount(accepted, display);
-    return h(
-      "div",
-      { className: "rows" },
-      wallet &&
+
+    return [
+      h(
+        "div",
+        { className: "rows" },
         h(
           "div",
           { className: "row" },
-          h("span", {}, "Wallet"),
+          h("span", { className: "label" }, "Wallet"),
           h(
             "span",
-            { title: wallet.address },
+            { className: "value", title: wallet.address },
             `${wallet.name} · ${shortAddress(wallet.address)}`,
           ),
         ),
-      amount &&
         h(
           "div",
           { className: "row" },
-          h("span", {}, "Amount"),
-          h("span", {}, amount),
+          h("span", { className: "label" }, "Network"),
+          h(
+            "span",
+            { className: "value" },
+            display.icon && h("img", { src: display.icon, alt: "" }),
+            display.name,
+          ),
         ),
-      h(
-        "div",
-        { className: "row" },
-        h("span", {}, "Network"),
-        h("span", {}, display.name),
+        (amount || price) &&
+          h(
+            "div",
+            { className: "due" },
+            h("span", { className: "label" }, `Pay ${merchantName}`),
+            h(
+              "span",
+              { className: "amount" },
+              h("strong", {}, amount ?? price),
+              amount && price && h("span", {}, `≈${price}`),
+            ),
+          ),
       ),
-    );
+    ];
   };
 
-  const body = () => {
+  const sheet = (): Child[] => {
     const payable = required.accepts.filter((accepted) =>
       canPay(accepted.network),
     );
 
-    if (state.step === "choose" || state.step === "connecting") {
-      const busy = state.step === "connecting";
+    if (state.step === "choose") {
+      const { connecting } = state;
+
       if (!payable.length) {
         return [
+          h("h2", { className: "question" }, "How would you like to pay?"),
           h(
-            "p",
+            "div",
             { className: "error" },
-            "This can't be paid from a browser wallet. It takes x402 payments on: ",
-            required.accepts
-              .map((a) => networkDisplay(a.network, config).name)
-              .join(", "),
-            ".",
+            markup(icons.alert),
+            h(
+              "div",
+              {},
+              "This can't be paid from a browser wallet. It takes x402 payments on ",
+              required.accepts
+                .map((a) => networkDisplay(a.network, config).name)
+                .join(", "),
+              ".",
+            ),
           ),
         ];
       }
 
       return [
-        h("p", { className: "label" }, "Pay with"),
+        h("h2", { className: "question" }, "How would you like to pay?"),
         h(
           "div",
-          { className: "chains" },
-          ...payable.map((a) => chainButton(a, busy)),
+          { className: "group" },
+          ...payable.map((accepted) => {
+            const display = networkDisplay(accepted.network, config);
+            return option({
+              icon: chainIcon(accepted.network, "icon"),
+              title: display.name,
+              description: chainAmount(accepted, display),
+              busy: connecting === accepted,
+              disabled: !!connecting,
+              onclick: () => connect(accepted),
+            });
+          }),
         ),
-        busy && h("p", { className: "status" }, "Connecting your wallet…"),
+        errorNote(),
+      ];
+    }
+
+    if (state.step === "wallets") {
+      const { pick, options: walletOptions } = state;
+      return [
+        sheetHeader("Choose a wallet", () => pick(null)),
+        h(
+          "div",
+          { className: "group" },
+          ...walletOptions.map((walletOption) =>
+            option({
+              icon: walletOption.icon
+                ? h("img", {
+                    className: "icon",
+                    src: walletOption.icon,
+                    alt: "",
+                  })
+                : h("span", { className: "tile" }, markup(icons.wallet)),
+              title: walletOption.name,
+              onclick: () => pick(walletOption),
+            }),
+          ),
+        ),
       ];
     }
 
     if (state.step === "connected") {
       const { accepted, wallet } = state;
       return [
-        selected(accepted, true),
-        details(accepted, wallet),
+        sheetHeader("Review", () => set({ step: "choose" })),
+        ...review(accepted, wallet),
+        errorNote(),
         h(
-          "button",
-          {
-            className: "primary",
-            type: "button",
-            onclick: () => pay(accepted, wallet),
-          },
-          "Pay",
+          "div",
+          { className: "actions" },
+          h(
+            "button",
+            {
+              className: "primary",
+              type: "button",
+              onclick: () => pay(accepted, wallet),
+            },
+            "Pay",
+          ),
         ),
       ];
     }
 
     if (state.step === "paying") {
       return [
-        selected(state.accepted, false),
-        details(state.accepted, state.wallet),
+        sheetHeader("Review"),
+        ...review(state.accepted, state.wallet),
         h(
-          "button",
-          { className: "primary", type: "button", disabled: true },
-          "Paying…",
+          "div",
+          { className: "actions" },
+          h(
+            "button",
+            {
+              className: "primary",
+              type: "button",
+              disabled: true,
+              "aria-label": "Paying",
+            },
+            markup(icons.loader, "spin"),
+          ),
+          h("p", { className: "hint", role: "status" }, state.status),
         ),
-        h("p", { className: "status", role: "status" }, state.status),
       ];
     }
 
     const transaction = state.settlement?.transaction;
+    const display = networkDisplay(state.accepted.network, config);
     return [
-      h("p", { className: "done" }, "Paid"),
-      details(state.accepted),
-      transaction &&
+      h(
+        "div",
+        { className: "status" },
+        h("span", { className: "ring" }, markup(icons.check)),
+        h("h2", {}, "Payment complete"),
+        h("p", {}, `${merchantName} has received your payment.`),
+      ),
+      h(
+        "div",
+        { className: "rows" },
         h(
           "div",
-          { className: "rows" },
+          { className: "row" },
+          h("span", { className: "label" }, "Network"),
+          h("span", { className: "value" }, display.name),
+        ),
+        transaction &&
           h(
             "div",
             { className: "row" },
-            h("span", {}, "Transaction"),
-            h("span", { title: transaction }, shortAddress(transaction)),
+            h("span", { className: "label" }, "Transaction"),
+            h(
+              "span",
+              { className: "value", title: transaction },
+              shortAddress(transaction),
+            ),
           ),
-        ),
+      ),
       state.content && h("div", { className: "content" }, state.content),
     ];
   };
 
+  const powered = () => {
+    return h(
+      "a",
+      {
+        className: "powered",
+        href: "https://usekite.tech",
+        target: "_blank",
+        rel: "noreferrer",
+      },
+      h("span", {}, "Powered by"),
+      h("strong", {}, markup(kiteMark), "Kite"),
+    );
+  };
+
+  const summary = () => {
+    const description = required.resource?.description;
+    return [
+      h(
+        "div",
+        { className: "merchant" },
+        config.appLogo
+          ? h("img", { src: config.appLogo, alt: "" })
+          : h(
+              "span",
+              { className: "monogram" },
+              merchantName.slice(0, 1).toUpperCase() || "K",
+            ),
+        merchantName,
+      ),
+      h(
+        "div",
+        { className: "order" },
+        h("p", {}, description || "Payment required"),
+        price && h("h1", {}, price),
+      ),
+      price &&
+        h(
+          "div",
+          { className: "total" },
+          h("span", {}, "Total due"),
+          h("span", {}, price),
+        ),
+    ];
+  };
+
   const render = () => {
-    const price =
-      config.price !== undefined && config.currency
-        ? formatPrice(config.price, config.currency)
-        : null;
     const testnet =
       config.testnet ??
       required.accepts.some((a) => networkDisplay(a.network, config).testnet);
 
     root.replaceChildren(
       h(
-        "main",
-        { className: "card" },
-        (config.appName || config.appLogo || testnet) &&
+        "div",
+        { className: "kp" },
+        testnet &&
           h(
             "div",
-            { className: "app" },
-            config.appLogo && h("img", { src: config.appLogo, alt: "" }),
-            config.appName,
-            testnet && h("span", { className: "badge" }, "Testnet"),
+            { className: "testnet" },
+            h("span", { className: "dot", "aria-hidden": "true" }),
+            "Testnet: every payment here uses test funds",
           ),
         h(
-          "h1",
-          {},
-          state.step === "done" ? "Payment complete" : "Payment required",
-        ),
-        required.resource?.description &&
-          h("p", { className: "description" }, required.resource.description),
-        state.step !== "done" && price && h("p", { className: "price" }, price),
-        ...body(),
-        error && h("p", { className: "error", role: "alert" }, error),
-        h(
-          "p",
-          { className: "footer" },
-          "Paid with ",
+          "main",
+          { className: "layout" },
           h(
-            "a",
-            { href: "https://x402.org", target: "_blank", rel: "noopener" },
-            "x402",
+            "aside",
+            { className: "summary" },
+            h(
+              "div",
+              { className: "column" },
+              ...summary(),
+              h("div", { className: "footer-wide" }, powered()),
+            ),
           ),
+          h(
+            "section",
+            { className: "sheet", "aria-live": "polite" },
+            h("div", { className: "column" }, ...sheet()),
+          ),
+          h("div", { className: "footer-narrow" }, powered()),
         ),
       ),
     );

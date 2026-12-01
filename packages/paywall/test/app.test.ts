@@ -5,7 +5,7 @@ import {
   encodePaymentRequiredHeader,
 } from "@x402/core/http";
 import { mount } from "../src/browser/app";
-import type { Wallet } from "../src/browser/wallet";
+import type { Family, Wallet } from "../src/browser/wallet";
 import { base, gno, near, required, stellar } from "./fixtures";
 
 const wallet: Wallet = {
@@ -14,7 +14,7 @@ const wallet: Wallet = {
   pay: vi.fn(async () => ({ signature: "0xsig" })),
 };
 
-const connect = vi.fn(async () => wallet);
+const connect = vi.fn<Family["connect"]>(async () => wallet);
 
 vi.mock("../src/browser/families", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/browser/families")>()),
@@ -72,7 +72,7 @@ describe("paywall page", () => {
       url: "https://blog.test/article",
     });
 
-    const chains = [...root.querySelectorAll(".chain")].map(
+    const chains = [...root.querySelectorAll(".option")].map(
       (c) => c.textContent,
     );
     expect(chains).toEqual([
@@ -80,9 +80,13 @@ describe("paywall page", () => {
       "Stellar Testnet0.01 USDC",
       "Gno.land test11",
     ]);
-    expect(root.textContent).toContain("Testnet");
-    expect(root.textContent).toContain("A short article");
-    expect(root.querySelector(".price")?.textContent).toMatch(/0\.01/);
+    expect(root.querySelector(".testnet")?.textContent).toBe(
+      "Testnet: every payment here uses test funds",
+    );
+    expect(root.querySelector(".merchant")?.textContent).toBe("BBlog");
+    expect(root.querySelector(".order")?.textContent).toMatch(
+      /^A short article\$0\.01$/,
+    );
   });
 
   it("says so when no chain can be paid from a browser", () => {
@@ -158,7 +162,12 @@ describe("paywall page", () => {
     click(root, "Pay");
     await settle();
 
-    expect(root.querySelector("h1")?.textContent).toBe("Payment complete");
+    expect(root.querySelector(".status h2")?.textContent).toBe(
+      "Payment complete",
+    );
+    expect(root.querySelector(".status p")?.textContent).toBe(
+      "Blog has received your payment.",
+    );
     expect(root.querySelector(".content")?.textContent).toBe("# The article");
   });
 
@@ -192,7 +201,34 @@ describe("paywall page", () => {
     expect(root.querySelector(".error")?.textContent).toBe(
       "This payment has already been used",
     );
-    expect(root.querySelectorAll(".chain")).toHaveLength(1);
+    expect(root.querySelectorAll(".option")).toHaveLength(1);
+  });
+
+  it("asks which wallet in the sheet when there are several", async () => {
+    connect.mockImplementationOnce(async (_accepted, context) => {
+      const picked = await context.choose([
+        { id: "a", name: "MetaMask" },
+        { id: "b", name: "Rabby" },
+      ]);
+      return picked ? { ...wallet, name: picked.name } : null;
+    });
+
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+    });
+    click(root, "Base Sepolia");
+    await settle();
+
+    expect(root.querySelector(".sheet-header h2")?.textContent).toBe(
+      "Choose a wallet",
+    );
+    click(root, "Rabby");
+    await settle();
+
+    expect(root.textContent).toContain("Rabby · 0x2222…2222");
   });
 
   it("stays connected when the wallet doesn't sign", async () => {
