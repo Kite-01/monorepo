@@ -1,5 +1,6 @@
 import {
   chainAmount,
+  formatAmount,
   formatPrice,
   networkDisplay,
   shortAddress,
@@ -8,7 +9,7 @@ import type { PaymentRequired, PaymentRequirements } from "@x402/core/types";
 import type { PaywallConfig } from "../types";
 import { canPay, familyNames, familyOf, loadFamily } from "./families";
 import { WalletError, type Wallet } from "./wallet";
-import { submit, type Submitted } from "./submit";
+import { submit, type Submitted } from "../wallets/submit";
 import { icons, kiteMark } from "./icons";
 import { styles } from "./styles";
 
@@ -280,21 +281,21 @@ export const mount = (options: AppOptions) => {
     );
   };
 
-  const sheetHeader = (title: string, onBack?: () => void) => {
+  const sheetHeader = (title: string, onBack: () => void, disabled = false) => {
     return h(
       "header",
       { className: "sheet-header" },
-      onBack &&
-        h(
-          "button",
-          {
-            className: "back",
-            type: "button",
-            "aria-label": "Back",
-            onclick: onBack,
-          },
-          markup(icons.chevronLeft),
-        ),
+      h(
+        "button",
+        {
+          className: "back",
+          type: "button",
+          "aria-label": "Back",
+          disabled,
+          onclick: onBack,
+        },
+        markup(icons.chevronLeft),
+      ),
       h("h2", {}, title),
     );
   };
@@ -322,7 +323,12 @@ export const mount = (options: AppOptions) => {
     const balance = balances.get(wallet);
     if (balance === "loading") return markup(icons.loader, "spin");
     if (balance === null || balance === undefined) return "—";
-    return tokenAmount(accepted, balance) ?? balance.toString();
+
+    const { decimals, symbol } = networkDisplay(accepted.network, config);
+    if (decimals === undefined) return balance.toString();
+
+    const amount = formatAmount(balance, decimals, 4);
+    return symbol ? `${amount} ${symbol}` : amount;
   };
 
   /** What the wallet lacks to pay, or null when it has enough or nobody knows. */
@@ -335,6 +341,21 @@ export const mount = (options: AppOptions) => {
     return balance < BigInt(accepted.amount)
       ? `Not enough to pay: this wallet holds ${tokenAmount(accepted, balance) ?? balance}, and the payment is ${tokenAmount(accepted, BigInt(accepted.amount)) ?? accepted.amount}.`
       : null;
+  };
+
+  const walletIcon = (wallet: Wallet) => {
+    const tile = () => h("span", { className: "tile" }, markup(icons.wallet));
+    if (!wallet.icon) return tile();
+
+    const img = h("img", {
+      className: "wallet-icon",
+      src: wallet.icon,
+      alt: "",
+    });
+    img.addEventListener("error", () => img.replaceWith(tile()), {
+      once: true,
+    });
+    return img;
   };
 
   const review = (accepted: PaymentRequirements, wallet: Wallet) => {
@@ -351,6 +372,7 @@ export const mount = (options: AppOptions) => {
         h(
           "span",
           { className: "value", title: wallet.address },
+          walletIcon(wallet),
           `${wallet.name} · ${shortAddress(wallet.address)}`,
         ),
       ),
@@ -412,9 +434,13 @@ export const mount = (options: AppOptions) => {
   const sheet = (): Child[] => {
     if (state.step === "choose") {
       const { connecting } = state;
-      const payable = required.accepts.filter((accepted) =>
-        canPay(accepted.network),
-      );
+      const payable = required.accepts
+        .filter((accepted) => canPay(accepted.network))
+        .sort((a, b) =>
+          networkDisplay(a.network, config).name.localeCompare(
+            networkDisplay(b.network, config).name,
+          ),
+        );
 
       if (!payable.length) {
         return [
@@ -660,6 +686,7 @@ export const mount = (options: AppOptions) => {
     if (state.step === "review") {
       const { accepted, wallet } = state;
       const lacking = shortfall(accepted, wallet);
+      const loading = balances.get(wallet) === "loading";
       return [
         sheetHeader("Review", () => set({ step: "choose" })),
         review(accepted, wallet),
@@ -679,7 +706,7 @@ export const mount = (options: AppOptions) => {
             {
               className: "primary",
               type: "button",
-              disabled: !!lacking,
+              disabled: !!lacking || loading,
               onclick: () => pay(accepted, wallet),
             },
             "Pay",
@@ -689,7 +716,7 @@ export const mount = (options: AppOptions) => {
     }
 
     return [
-      sheetHeader("Review"),
+      sheetHeader("Review", () => {}, true),
       review(state.accepted, state.wallet),
       h(
         "div",

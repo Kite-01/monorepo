@@ -1,61 +1,7 @@
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
-import {
-  Account,
-  Address,
-  Contract,
-  TransactionBuilder,
-  rpc,
-  scValToNative,
-} from "@stellar/stellar-sdk";
-import { ExactStellarScheme } from "@x402/stellar/exact/client";
+import { stellarNetwork, stellarWallet } from "../wallets/stellar";
 import { WalletError, type Family } from "./wallet";
-
-const Passphrases: Record<string, string> = {
-  "stellar:testnet": "Test SDF Network ; September 2015",
-  "stellar:pubnet": "Public Global Stellar Network ; September 2015",
-};
-
-// Public RPCs that answer browsers; nothing private goes in the page.
-const MainnetRpcUrl = "https://mainnet.sorobanrpc.com";
-const TestnetRpcUrl = "https://soroban-testnet.stellar.org";
-
-/** A token's balance, from simulating its contract's `balance`; nothing is signed or sent. */
-export const tokenBalance = async (options: {
-  rpcUrl: string;
-  networkPassphrase: string;
-  token: string;
-  address: string;
-}) => {
-  const server = new rpc.Server(options.rpcUrl);
-  const tx = new TransactionBuilder(new Account(options.address, "0"), {
-    fee: "100",
-    networkPassphrase: options.networkPassphrase,
-  })
-    .addOperation(
-      new Contract(options.token).call(
-        "balance",
-        Address.fromString(options.address).toScVal(),
-      ),
-    )
-    .setTimeout(30)
-    .build();
-
-  const simulated = await server.simulateTransaction(tx);
-  // a Stellar asset contract's error 13: the account has no trustline, so none of it
-  if (
-    rpc.Api.isSimulationError(simulated) &&
-    simulated.error.includes("Error(Contract, #13)")
-  ) {
-    return 0n;
-  }
-
-  if (!rpc.Api.isSimulationSuccess(simulated) || !simulated.result) {
-    return null;
-  }
-
-  return BigInt(scValToNative(simulated.result.retval) as bigint | number);
-};
 
 let initialized = false;
 
@@ -69,19 +15,11 @@ const kit = (networkPassphrase: string) => {
   return StellarWalletsKit;
 };
 
-export const passphraseOf = (network: string) => {
-  const passphrase = Passphrases[network];
-  if (!passphrase) {
-    throw new WalletError(`${network} isn't a Stellar network this page knows`);
-  }
-
-  return passphrase;
-};
-
+// Stellar Wallets Kit picks and connects the wallet: Freighter, xBull, Hana…
 export const stellar: Family = {
   connect: async (requirements) => {
-    const networkPassphrase = passphraseOf(requirements.network);
-    const wallets = kit(networkPassphrase);
+    const { passphrase } = stellarNetwork(requirements.network);
+    const wallets = kit(passphrase);
 
     let address: string;
     try {
@@ -99,58 +37,18 @@ export const stellar: Family = {
 
     // not every wallet reports its network
     const network = await wallets.getNetwork().catch(() => null);
-    if (network && network.networkPassphrase !== networkPassphrase) {
+    if (network && network.networkPassphrase !== passphrase) {
       throw new WalletError(
         `Switch your wallet to ${requirements.network === "stellar:testnet" ? "Testnet" : "Mainnet"} and try again`,
       );
     }
 
-    const name = wallets.selectedModule.productName;
-    const rpcUrlOf = (network: string) =>
-      network === "stellar:pubnet" ? MainnetRpcUrl : TestnetRpcUrl;
-
-    return {
-      name,
+    const { productName, productIcon } = wallets.selectedModule;
+    return stellarWallet({
+      name: productName,
+      icon: productIcon,
       address,
-      balance: async (accepted) => {
-        try {
-          return await tokenBalance({
-            rpcUrl: rpcUrlOf(accepted.network),
-            networkPassphrase,
-            token: accepted.asset,
-            address,
-          });
-        } catch {
-          return null;
-        }
-      },
-      pay: async (accepted) => {
-        const rpcUrl = rpcUrlOf(accepted.network);
-
-        const scheme = new ExactStellarScheme(
-          {
-            address,
-            signAuthEntry: async (entry, options) => {
-              try {
-                return await wallets.signAuthEntry(entry, {
-                  networkPassphrase,
-                  address,
-                  ...options,
-                });
-              } catch (error) {
-                throw new WalletError(
-                  (error as { message?: string }).message ??
-                    `${name} didn't sign the payment`,
-                );
-              }
-            },
-          },
-          { url: rpcUrl },
-        );
-
-        const { payload } = await scheme.createPaymentPayload(2, accepted);
-        return payload;
-      },
-    };
+      signAuthEntry: (entry, options) => wallets.signAuthEntry(entry, options),
+    });
   },
 };

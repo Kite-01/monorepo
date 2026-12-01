@@ -4,7 +4,7 @@ import {
   encodePaymentRequiredHeader,
   encodePaymentResponseHeader,
 } from "@x402/core/http";
-import { submit } from "../src/browser/submit";
+import { submit } from "../src/wallets/submit";
 import { base, required } from "./fixtures";
 
 const settled = encodePaymentResponseHeader({

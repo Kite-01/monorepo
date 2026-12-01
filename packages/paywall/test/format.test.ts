@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canPay, familyOf } from "../src/browser/families";
 import {
   chainAmount,
+  formatAmount,
   formatPrice,
   formatUnits,
   networkDisplay,
@@ -15,6 +16,15 @@ describe("format", () => {
     expect(formatUnits("12500000", 6)).toBe("12.5");
     expect(formatUnits("5", 0)).toBe("5");
     expect(formatUnits("abc", 6)).toBe("abc");
+  });
+
+  it("groups digits and rounds balances down", () => {
+    expect(formatAmount(25290065007n, 7, 4)).toBe("2,529.0065");
+    expect(formatAmount(298784744n, 6, 4)).toBe("298.7847");
+    expect(formatAmount(1_000_000_000n, 6, 4)).toBe("1,000");
+    expect(formatAmount(5n, 6, 4)).toBe("<0.0001");
+    expect(formatAmount(0n, 6, 4)).toBe("0");
+    expect(formatAmount("455644", 6)).toBe("0.455644");
   });
 
   it("formats the price in its currency", () => {
