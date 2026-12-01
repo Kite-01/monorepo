@@ -41,11 +41,6 @@ a { color: inherit; }
 img { display: block; }
 
 .kp { min-height: 100vh; display: flex; flex-direction: column; }
-.testnet {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  height: 36px; padding: 0 16px; background: var(--ink); color: rgb(255 255 255 / 0.8); font-size: 13px;
-}
-.testnet .dot { width: 6px; height: 6px; border-radius: 999px; background: var(--kite); }
 
 .center {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -65,7 +60,6 @@ img { display: block; }
 .powered svg { width: 16px; height: 16px; }
 
 .merchant { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 15px; font-weight: 600; }
-.merchant img { width: 28px; height: 28px; border-radius: 9px; object-fit: cover; }
 .monogram {
   display: flex; align-items: center; justify-content: center; flex: none;
   width: 28px; height: 28px; border-radius: 999px; background: var(--ink); color: #fff;

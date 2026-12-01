@@ -47,7 +47,6 @@ describe("paywall", () => {
     const required = offersOf(response!);
     expect(required.accepts).toHaveLength(3);
     expect(shown.generateHtml).toHaveBeenCalledWith(required, {
-      currentUrl: url,
       price: "0.05",
       currency: "USD",
       networks: {
@@ -162,7 +161,7 @@ describe("paywall", () => {
   it("takes @kite-01/paywall", async () => {
     const { response } = await x402({
       ...options,
-      paywall: paywall({ appName: "Blog", scriptUrl: "/paywall.js" }),
+      paywall: paywall({ scriptUrl: "/paywall.js" }),
     })(new Request(url, { headers: browser }));
 
     const html = await response!.text();

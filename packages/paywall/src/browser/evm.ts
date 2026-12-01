@@ -75,9 +75,8 @@ const switchTo = async (
 
   const chain = await known(id);
   const display = context.config.networks?.[network];
-  const rpcUrl =
-    context.config.rpcUrls?.[network] ?? chain?.rpcUrls.default.http[0];
-  if (!chain && !rpcUrl) {
+  const rpcUrl = chain?.rpcUrls.default.http[0];
+  if (!chain || !rpcUrl) {
     throw new WalletError(
       `Add ${display?.name ?? network} to your wallet, then try again`,
     );
@@ -88,14 +87,10 @@ const switchTo = async (
     params: [
       {
         chainId: numberToHex(id),
-        chainName: display?.name ?? chain?.name ?? network,
-        nativeCurrency: chain?.nativeCurrency ?? {
-          name: "Ether",
-          symbol: "ETH",
-          decimals: 18,
-        },
-        rpcUrls: [rpcUrl!],
-        blockExplorerUrls: chain?.blockExplorers
+        chainName: display?.name ?? chain.name,
+        nativeCurrency: chain.nativeCurrency,
+        rpcUrls: [rpcUrl],
+        blockExplorerUrls: chain.blockExplorers
           ? [chain.blockExplorers.default.url]
           : undefined,
       },
@@ -103,12 +98,14 @@ const switchTo = async (
   });
 };
 
-/** The chain as wagmi and the wallet need it: viem's, or one built from the paywall's config. */
+/**
+ * The chain as wagmi and the wallet need it, with viem's public RPC. Nothing
+ * private goes in the page, so there are no RPC keys to leak.
+ */
 export const chainFor = async (network: string, context: ConnectContext) => {
   const id = chainIdOf(network);
   const chain = await known(id);
   const display = context.config.networks?.[network];
-  const rpcUrl = context.config.rpcUrls?.[network];
 
   return defineChain({
     ...chain,
@@ -121,7 +118,7 @@ export const chainFor = async (network: string, context: ConnectContext) => {
     },
     rpcUrls: {
       default: {
-        http: rpcUrl ? [rpcUrl] : (chain?.rpcUrls.default.http ?? []),
+        http: chain?.rpcUrls.default.http ?? [],
       },
     },
   });
@@ -206,7 +203,7 @@ export const evm: Family = {
 
     const connected = await connectWithRainbowKit({
       chain,
-      appName: context.config.appName ?? "Kite",
+      appName: context.site,
       stylesheet: `${context.assets}rainbowkit.css`,
     });
 

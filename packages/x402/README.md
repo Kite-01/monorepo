@@ -124,11 +124,7 @@ Without a `paywall`, a browser gets the same JSON 402 as an x402 client. With [`
 ```ts
 import { paywall } from "@kite-01/paywall";
 
-app.get(
-  "/post",
-  x402({ ...options, paywall: paywall({ appName: "My blog" }) }),
-  (c) => c.html(post),
-);
+app.get("/post", x402({ ...options, paywall: paywall() }), (c) => c.html(post));
 ```
 
 The page gets the route's price and each chain's name, icon and token. A request is from a browser when it accepts `text/html` and its user agent says `Mozilla`; everything else, including the page's own paid request, gets JSON or the route. Any object with `generateHtml(paymentRequired, config)` works as a `paywall`.

@@ -55,7 +55,6 @@ export const networkDisplay = (
     return {
       name:
         reference === "pubnet" ? "Stellar" : `Stellar ${titleCase(reference)}`,
-      testnet: reference !== "pubnet",
     };
   }
 

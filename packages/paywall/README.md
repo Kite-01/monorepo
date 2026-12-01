@@ -23,7 +23,7 @@ app.get(
     price: 0.01,
     currency: "USD",
     auth: { apiKeyId, privateKey },
-    paywall: paywall({ appName: "My blog" }),
+    paywall: paywall(),
   }),
   (c) => c.html(article),
 );
@@ -49,32 +49,31 @@ Every chain of a supported kind works without changes to this package. NEAR isn'
 
 Each kind of chain is a separate chunk of the page's script, loaded when the payer picks one of its chains.
 
-## Options
+## Who the page says is paid
+
+The page names the merchant by its own address, the host the browser shows, such as `blog.example.com`, and tells wallets the same when they connect. There's no setting for a name or logo, so nobody can make the page pose as another brand: what it shows is what the address bar shows.
+
+## RPCs
+
+The page reads balances and, on Stellar, builds the payment through public RPCs: viem's for each EVM chain, and Stellar's public RPCs (`https://soroban-testnet.stellar.org` and `https://mainnet.sorobanrpc.com`). Anything in the page is public, so there's no setting for your own RPC and no key to leak.
+
+## Serving the script yourself
+
+The page loads its script, fonts and RainbowKit's stylesheet from this version of the package on jsDelivr. If your Content Security Policy only allows scripts from your own origin, serve this package's `dist/browser/` folder yourself and point `scriptUrl` at its `paywall.js`:
 
 ```ts
-paywall({
-  appName: "My blog",
-  appLogo: "https://example.com/logo.png",
-  testnet: true,
-  rpcUrls: { "stellar:pubnet": "https://rpc.example.com" },
-  scriptUrl: "/paywall/paywall.js",
-});
+paywall({ scriptUrl: "/paywall/paywall.js" });
 ```
 
-- `appName`, `appLogo`: shown at the top of the page, and to wallets that ask.
-- `testnet`: shows a testnet badge. Without it, the badge follows the networks.
-- `rpcUrls`: a browser RPC per CAIP-2 network. Stellar mainnet defaults to `https://mainnet.sorobanrpc.com`; testnet to Stellar's public RPC. EVM wallets use their own. A URL here is in the page, so use one that's safe to expose.
-- `networks`: names, icons and tokens by network, over the ones the middleware sends.
-- `price`, `currency`: shown above the chains. The middleware sends the route's.
-- `scriptUrl`: where the browser loads the page's script. It defaults to this version on jsDelivr. To serve it yourself, serve this package's `dist/browser/` folder and point `scriptUrl` at its `paywall.js`.
+Otherwise there's nothing to set.
 
 ## Look
 
-The page is one card in the middle of the screen, in the style of Kite's checkout (the `/pay` page on a Kite server): "How would you like to pay?" with a row per chain, then a review with the wallet, the network and the amount, and a Pay button. "Powered by Kite" sits under the card, and a black bar across the top marks a testnet. Its fonts (DM Sans and Bricolage Grotesque) ship next to its script.
+The page is one card in the middle of the screen, in the style of Kite's checkout (the `/pay` page on a Kite server): "How would you like to pay?" with a row per chain, then a review with the wallet, the network and the amount, and a Pay button. "Powered by Kite" sits under the card. Its fonts (DM Sans and Bricolage Grotesque) ship next to its script.
 
 ## Content Security Policy
 
-The page has one inline JSON `<script>` (not executed) and an inline `<style>`, and loads its module, fonts and RainbowKit's stylesheet from `scriptUrl`'s folder. Allow that origin in `script-src`, `style-src` and `font-src`, `'unsafe-inline'` in `style-src`, wallet and chain icons in `img-src`, and the RPCs above and your own origin in `connect-src`.
+The page has one inline JSON `<script>` (not executed) and an inline `<style>`, and loads its module, fonts and RainbowKit's stylesheet from `scriptUrl`'s folder. Allow that origin in `script-src`, `style-src` and `font-src`, `'unsafe-inline'` in `style-src`, wallet and chain icons in `img-src`, and the public RPCs above and your own origin in `connect-src`.
 
 ## License
 

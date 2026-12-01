@@ -52,7 +52,6 @@ export type PaywallNetwork = {
 
 /** What the middleware tells the paywall about each unpaid browser request. */
 export type PaywallRequest = {
-  currentUrl: string;
   price: string;
   currency: string;
   networks: Record<string, PaywallNetwork>;
@@ -300,7 +299,6 @@ export const x402 = (options: X402Options) => {
 
     if (options.paywall && isBrowser(request)) {
       const html = options.paywall.generateHtml(required, {
-        currentUrl: request.url,
         price,
         currency,
         networks: Object.fromEntries(

@@ -145,15 +145,15 @@ export const mount = (options: AppOptions) => {
   style.textContent = styles(assets);
   document.head.append(style);
 
-  const merchantName =
-    config.appName ??
-    (() => {
-      try {
-        return new URL(required.resource?.url ?? url).host;
-      } catch {
-        return "";
-      }
-    })();
+  // the page's own host: the address bar vouches for it, so it can't pose as another site
+  const site = (() => {
+    try {
+      return new URL(url).host;
+    } catch {
+      return location.host;
+    }
+  })();
+  const merchantName = site;
 
   const price =
     config.price !== undefined && config.currency
@@ -186,7 +186,7 @@ export const mount = (options: AppOptions) => {
     set({ step: "choose", connecting: accepted });
     try {
       const family = await loadFamily(accepted.network);
-      const wallet = await family.connect(accepted, { config, assets });
+      const wallet = await family.connect(accepted, { config, assets, site });
       if (wallet) loadBalance(accepted, wallet);
       set(wallet ? { step: "review", accepted, wallet } : { step: "choose" });
     } catch (caught) {
@@ -396,13 +396,11 @@ export const mount = (options: AppOptions) => {
       h(
         "div",
         { className: "merchant" },
-        config.appLogo
-          ? h("img", { src: config.appLogo, alt: "" })
-          : h(
-              "span",
-              { className: "monogram" },
-              merchantName.slice(0, 1).toUpperCase() || "K",
-            ),
+        h(
+          "span",
+          { className: "monogram" },
+          merchantName.slice(0, 1).toUpperCase() || "K",
+        ),
         merchantName,
       ),
       price && h("h1", { className: "price" }, price),
@@ -551,21 +549,10 @@ export const mount = (options: AppOptions) => {
   };
 
   const render = () => {
-    const testnet =
-      config.testnet ??
-      required.accepts.some((a) => networkDisplay(a.network, config).testnet);
-
     root.replaceChildren(
       h(
         "div",
         { className: "kp" },
-        testnet &&
-          h(
-            "div",
-            { className: "testnet" },
-            h("span", { className: "dot", "aria-hidden": "true" }),
-            "Testnet: every payment here uses test funds",
-          ),
         h(
           "main",
           { className: "center" },

@@ -24,7 +24,6 @@ vi.mock("../src/browser/families", async (importOriginal) => ({
 }));
 
 const config = {
-  appName: "Blog",
   price: "0.01",
   currency: "USD",
   networks: {
@@ -32,13 +31,11 @@ const config = {
       name: "Base Sepolia",
       symbol: "USDC",
       decimals: 6,
-      testnet: true,
     },
     "stellar:testnet": {
       name: "Stellar Testnet",
       symbol: "USDC",
       decimals: 7,
-      testnet: true,
     },
   },
 };
@@ -82,14 +79,13 @@ describe("paywall page", () => {
       "Stellar Testnet",
       "Gno.land test11",
     ]);
-    expect(root.querySelector(".merchant")?.textContent).toBe("BBlog");
+    // the page's own host, not a name the server chose
+    expect(root.querySelector(".merchant")?.textContent).toBe("Bblog.test");
     expect(root.querySelector(".price")?.textContent).toMatch(/^\$0\.01$/);
     expect(root.querySelector(".description")?.textContent).toBe(
       "A short article",
     );
-    expect(root.querySelector(".testnet")?.textContent).toBe(
-      "Testnet: every payment here uses test funds",
-    );
+    expect(root.querySelector(".testnet")).toBeNull();
     expect(root.querySelector(".question")?.textContent).toBe(
       "How would you like to pay?",
     );
@@ -143,7 +139,7 @@ describe("paywall page", () => {
       "Balance0.5 USDC",
     ]);
     expect(root.querySelector(".due")?.textContent).toBe(
-      "Pay Blog0.01 USDC≈$0.01",
+      "Pay blog.test0.01 USDC≈$0.01",
     );
 
     vi.mocked(wallet.balance).mockResolvedValueOnce(5000n);

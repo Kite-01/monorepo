@@ -32,7 +32,6 @@ describe("format", () => {
   it("names networks the server didn't describe", () => {
     expect(networkDisplay("stellar:testnet", {})).toEqual({
       name: "Stellar Testnet",
-      testnet: true,
     });
     expect(networkDisplay("stellar:pubnet", {}).name).toBe("Stellar");
     expect(

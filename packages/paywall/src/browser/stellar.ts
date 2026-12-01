@@ -16,7 +16,7 @@ const Passphrases: Record<string, string> = {
   "stellar:pubnet": "Public Global Stellar Network ; September 2015",
 };
 
-// The public RPCs that answer browsers. Set `rpcUrls` for your own.
+// Public RPCs that answer browsers; nothing private goes in the page.
 const MainnetRpcUrl = "https://mainnet.sorobanrpc.com";
 const TestnetRpcUrl = "https://soroban-testnet.stellar.org";
 
@@ -79,7 +79,7 @@ export const passphraseOf = (network: string) => {
 };
 
 export const stellar: Family = {
-  connect: async (requirements, context) => {
+  connect: async (requirements) => {
     const networkPassphrase = passphraseOf(requirements.network);
     const wallets = kit(networkPassphrase);
 
@@ -107,8 +107,7 @@ export const stellar: Family = {
 
     const name = wallets.selectedModule.productName;
     const rpcUrlOf = (network: string) =>
-      context.config.rpcUrls?.[network] ??
-      (network === "stellar:pubnet" ? MainnetRpcUrl : TestnetRpcUrl);
+      network === "stellar:pubnet" ? MainnetRpcUrl : TestnetRpcUrl;
 
     return {
       name,

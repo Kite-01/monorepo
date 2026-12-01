@@ -16,11 +16,6 @@ export type Adena = {
   GetAccount: () => Promise<
     AdenaResponse<{ address: string; chainId: string; coins?: string }>
   >;
-  AddNetwork: (network: {
-    chainId: string;
-    chainName: string;
-    rpcUrl: string;
-  }) => Promise<AdenaResponse>;
   SwitchNetwork: (chainId: string) => Promise<AdenaResponse>;
   /** Signs without broadcasting: the facilitator broadcasts it. */
   SignTx: (tx: {
@@ -94,9 +89,7 @@ export const createGno = (target?: Window): Family => ({
       );
     }
 
-    const established = await wallet.AddEstablish(
-      context.config.appName ?? "Kite",
-    );
+    const established = await wallet.AddEstablish(context.site);
     if (
       established.status !== "success" &&
       established.type !== "ALREADY_CONNECTED"
@@ -109,20 +102,7 @@ export const createGno = (target?: Window): Family => ({
     if (account.chainId !== chainId) {
       const switched = await wallet.SwitchNetwork(chainId);
       if (switched.status !== "success") {
-        const rpcUrl = context.config.rpcUrls?.[requirements.network];
-        if (!rpcUrl) {
-          throw new WalletError(`Switch Adena to ${chainId} and try again`);
-        }
-
-        ok(
-          await wallet.AddNetwork({
-            chainId,
-            chainName:
-              context.config.networks?.[requirements.network]?.name ?? chainId,
-            rpcUrl,
-          }),
-        );
-        ok(await wallet.SwitchNetwork(chainId));
+        throw new WalletError(`Switch Adena to ${chainId} and try again`);
       }
 
       account = ok(await wallet.GetAccount());

@@ -13,13 +13,12 @@ const fakeAdena = (chainId = "test11") => {
   return {
     AddEstablish: vi.fn(async () => ok({})),
     GetAccount: vi.fn(async () => ok({ address: "g1payer", chainId })),
-    AddNetwork: vi.fn(async () => ok({})),
     SwitchNetwork: vi.fn(async () => ok({})),
     SignTx: vi.fn(async () => ok({ encodedTransaction: "c2lnbmVk" })),
   } satisfies Adena;
 };
 
-const context = { config: {}, assets: "/" };
+const context = { config: {}, assets: "/", site: "blog.test" };
 
 describe("gno", () => {
   it("signs a bank send of the amount to payTo, without broadcasting", async () => {

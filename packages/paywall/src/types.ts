@@ -7,22 +7,19 @@ export type NetworkDisplay = {
   /** The token `amount` is in, such as USDC. */
   symbol?: string;
   decimals?: number;
-  testnet?: boolean;
 };
 
+/**
+ * What the server tells the page about a request: `@kite-01/x402` fills it in
+ * from the route and Kite. The page names the merchant by its own address, so
+ * nothing here can make it pose as another site.
+ */
 export type PaywallConfig = {
-  appName?: string;
-  appLogo?: string;
-  /** The protected URL. The page pays the URL it's on, so this is only shown. */
-  currentUrl?: string;
-  /** The price as the seller set it, shown above the chains. */
+  /** The price as the seller set it, the page's headline. */
   price?: string | number;
   currency?: string;
+  /** How each chain is shown, by CAIP-2 id. */
   networks?: Record<string, NetworkDisplay>;
-  /** Browser RPC per CAIP-2 network, needed for Stellar mainnet. */
-  rpcUrls?: Record<string, string>;
-  /** Shown with a testnet badge. */
-  testnet?: boolean;
 };
 
 /** The same shape as `@x402/core`'s paywall provider, so either kind of server takes it. */

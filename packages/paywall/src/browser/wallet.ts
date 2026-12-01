@@ -13,6 +13,8 @@ export type Wallet = {
 
 export type ConnectContext = {
   config: PaywallConfig;
+  /** The site asking to connect, by the address the browser shows: its host. */
+  site: string;
   /** Where the page's script, fonts and stylesheets are, ending in a slash. */
   assets: string;
 };

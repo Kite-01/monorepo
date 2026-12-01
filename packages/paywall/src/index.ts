@@ -9,10 +9,12 @@ export type {
   PaywallProvider,
 } from "./types";
 
-export type PaywallOptions = PaywallConfig & {
+export type PaywallOptions = {
   /**
-   * Where the browser loads the paywall's script from. Defaults to this
-   * version on jsDelivr; point it at `dist/browser/paywall.js` to serve it yourself.
+   * Where the browser loads the page's script from. It defaults to this
+   * version on jsDelivr. Set it only to serve the script yourself, such as
+   * when your Content Security Policy allows scripts from your own origin
+   * alone: serve `dist/browser/` and point this at its `paywall.js`.
    */
   scriptUrl?: string;
 };
@@ -43,24 +45,23 @@ const scriptJson = (value: unknown) => {
  * a wallet for the one picked, pays and loads what was paid for.
  */
 export const paywall = (options: PaywallOptions = {}): PaywallProvider => {
-  const { scriptUrl = defaultScriptUrl, ...defaults } = options;
+  const scriptUrl = options.scriptUrl ?? defaultScriptUrl;
 
   return {
     generateHtml: (
       paymentRequired: PaymentRequired,
       config?: PaywallConfig,
     ) => {
-      const merged: PaywallConfig = {
-        ...defaults,
-        ...config,
-        networks: { ...defaults.networks, ...config?.networks },
-        rpcUrls: { ...defaults.rpcUrls, ...config?.rpcUrls },
+      // only what the page uses; a server's other settings stay out of it
+      const data: PaywallData = {
+        paymentRequired,
+        config: {
+          price: config?.price,
+          currency: config?.currency,
+          networks: config?.networks,
+        },
       };
-
-      const data: PaywallData = { paymentRequired, config: merged };
-      const title = merged.appName
-        ? `Payment required · ${merged.appName}`
-        : "Payment required";
+      const title = "Payment required";
 
       return `<!doctype html>
 <html lang="en">

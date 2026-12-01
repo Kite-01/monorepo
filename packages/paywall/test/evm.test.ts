@@ -39,7 +39,7 @@ const fakeProvider = (options: { chainId?: number; reject?: string } = {}) => {
   return { provider: { request } as never, calls, chainId: () => chainId };
 };
 
-const context = { config: {}, assets: "/" };
+const context = { config: {}, assets: "/", site: "blog.test" };
 
 const connected = (provider: never) => ({
   name: "MetaMask",
@@ -53,18 +53,15 @@ describe("evm", () => {
     expect(() => chainIdOf("eip155:x")).toThrow(WalletError);
   });
 
-  it("describes the chain for RainbowKit, preferring the paywall's names and RPCs", async () => {
+  it("describes the chain for RainbowKit with Kite's name and viem's public RPC", async () => {
     const known = await chainFor("eip155:84532", {
-      config: {
-        networks: { "eip155:84532": { name: "Base Sepolia (Kite)" } },
-        rpcUrls: { "eip155:84532": "https://rpc.test" },
-      },
-      assets: "/",
+      ...context,
+      config: { networks: { "eip155:84532": { name: "Base Sepolia (Kite)" } } },
     });
     expect(known).toMatchObject({
       id: 84532,
       name: "Base Sepolia (Kite)",
-      rpcUrls: { default: { http: ["https://rpc.test"] } },
+      rpcUrls: { default: { http: ["https://sepolia.base.org"] } },
     });
 
     const unknown = await chainFor("eip155:4242424242", context);
@@ -133,13 +130,12 @@ describe("evm", () => {
     });
     vi.stubGlobal("fetch", rpc);
 
-    const payer = walletFor(connected(wallet.provider), {
-      config: { rpcUrls: { "eip155:84532": "https://rpc.test" } },
-      assets: "/",
-    });
+    const payer = walletFor(connected(wallet.provider), context);
 
     expect(await payer.balance(base)).toBe(1_234_567n);
-    expect(String(rpc.mock.calls[0]![0])).toMatch(/^https:\/\/rpc\.test\/?$/);
+    expect(String(rpc.mock.calls[0]![0])).toMatch(
+      /^https:\/\/sepolia\.base\.org\/?$/,
+    );
     expect(wallet.calls).toEqual([]);
 
     rpc.mockRejectedValue(new Error("offline"));

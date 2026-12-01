@@ -35,9 +35,9 @@ describe("paywall", () => {
     const hostile = required();
     hostile.resource.description = "</script><script>alert(1)</script>";
 
-    const html = paywall({
-      appName: '<img src=x onerror="alert(1)">',
-    }).generateHtml(hostile);
+    hostile.accepts[0]!.extra = { name: '<img src=x onerror="alert(1)">' };
+
+    const html = paywall().generateHtml(hostile);
 
     expect(html.match(/<script/g)).toHaveLength(2);
     expect(html).not.toContain("<img");
@@ -46,26 +46,21 @@ describe("paywall", () => {
     );
   });
 
-  it("merges the request's config over the defaults", () => {
-    const html = paywall({
-      appName: "Blog",
-      networks: { "eip155:84532": { name: "Base Sepolia" } },
-      rpcUrls: { "stellar:pubnet": "https://rpc.test" },
-    }).generateHtml(required(), {
+  it("passes the page only the price, currency and networks", () => {
+    const html = paywall().generateHtml(required(), {
+      price: "0.01",
+      currency: "USD",
+      networks: { "stellar:testnet": { name: "Stellar Testnet" } },
+      // what an @x402/core server may also send: none of it reaches the page
+      appName: "Another brand",
+      appLogo: "https://another.example/logo.png",
+    } as never);
+
+    expect(dataOf(html).config).toEqual({
       price: "0.01",
       currency: "USD",
       networks: { "stellar:testnet": { name: "Stellar Testnet" } },
     });
-
-    expect(dataOf(html).config).toEqual({
-      appName: "Blog",
-      price: "0.01",
-      currency: "USD",
-      networks: {
-        "eip155:84532": { name: "Base Sepolia" },
-        "stellar:testnet": { name: "Stellar Testnet" },
-      },
-      rpcUrls: { "stellar:pubnet": "https://rpc.test" },
-    });
+    expect(html).not.toContain("Another brand");
   });
 });
