@@ -79,7 +79,7 @@ describe("paywall page", () => {
       "Stellar Testnet",
       "Gno.land test11",
     ]);
-    expect(root.querySelector(".title")?.textContent).toBe("Payment required");
+    expect(root.querySelector(".title")?.textContent).toBe("Payment Required");
     expect(root.querySelector(".price")).toBeNull();
     expect(root.querySelector(".description")?.textContent).toBe(
       "A short article. To access this content, please pay $0.01.",
