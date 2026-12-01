@@ -1,0 +1,110 @@
+import {
+  decodePaymentRequiredHeader,
+  decodePaymentResponseHeader,
+  encodePaymentSignatureHeader,
+} from "@x402/core/http";
+import type {
+  PaymentRequired,
+  PaymentRequirements,
+  SettleResponse,
+} from "@x402/core/types";
+
+export type Submitted =
+  /** The resource, paid for. */
+  | { kind: "paid"; response: Response; settlement: SettleResponse | null }
+  /** The server wants a payment again, with its reason in `required.error`. */
+  | { kind: "refused"; required: PaymentRequired }
+  /** Settlement didn't finish while the page waited. */
+  | { kind: "pending"; settlement: SettleResponse | null }
+  | { kind: "failed"; response: Response };
+
+export type SubmitOptions = {
+  url: string;
+  required: PaymentRequired;
+  accepted: PaymentRequirements;
+  payload: Record<string, unknown>;
+  fetch?: typeof fetch;
+  wait?: (ms: number) => Promise<unknown>;
+  attempts?: number;
+  intervalMs?: number;
+};
+
+// what a browser sends when it opens the page, so the seller answers the same way
+const NavigationAccept =
+  "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
+const settlementOf = (response: Response) => {
+  const header = response.headers.get("PAYMENT-RESPONSE");
+  if (!header) {
+    return null;
+  }
+
+  try {
+    return decodePaymentResponseHeader(header);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Requests `url` again with the payment. A 402 carrying only a
+ * PAYMENT-RESPONSE is still settling, so the same payment is sent again.
+ */
+export const submit = async (options: SubmitOptions): Promise<Submitted> => {
+  const {
+    fetch: request = globalThis.fetch.bind(globalThis),
+    wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    attempts = 10,
+    intervalMs = 2_000,
+  } = options;
+
+  const signature = encodePaymentSignatureHeader({
+    x402Version: 2,
+    resource: options.required.resource,
+    accepted: options.accepted,
+    payload: options.payload,
+    ...(options.required.extensions
+      ? { extensions: options.required.extensions }
+      : {}),
+  });
+
+  let settlement: SettleResponse | null = null;
+
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (attempt) {
+      await wait(intervalMs);
+    }
+
+    const response = await request(options.url, {
+      headers: { "PAYMENT-SIGNATURE": signature, Accept: NavigationAccept },
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+
+    settlement = settlementOf(response) ?? settlement;
+
+    if (response.status !== 402) {
+      return response.ok
+        ? { kind: "paid", response, settlement }
+        : { kind: "failed", response };
+    }
+
+    const required = response.headers.get("PAYMENT-REQUIRED");
+    if (required) {
+      try {
+        return {
+          kind: "refused",
+          required: decodePaymentRequiredHeader(required),
+        };
+      } catch {
+        return { kind: "failed", response };
+      }
+    }
+
+    if (!response.headers.has("PAYMENT-RESPONSE")) {
+      return { kind: "failed", response };
+    }
+  }
+
+  return { kind: "pending", settlement };
+};

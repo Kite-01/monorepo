@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { canPay, familyOf } from "../src/browser/families";
+import {
+  chainAmount,
+  formatPrice,
+  formatUnits,
+  networkDisplay,
+} from "../src/browser/format";
+import { base, gno, near, stellar } from "./fixtures";
+
+describe("format", () => {
+  it("formats base units", () => {
+    expect(formatUnits("10000", 6)).toBe("0.01");
+    expect(formatUnits("1", 7)).toBe("0.0000001");
+    expect(formatUnits("12500000", 6)).toBe("12.5");
+    expect(formatUnits("5", 0)).toBe("5");
+    expect(formatUnits("abc", 6)).toBe("abc");
+  });
+
+  it("formats the price in its currency", () => {
+    expect(formatPrice("0.01", "USD")).toMatch(/0\.01/);
+    expect(formatPrice(5, "NOTACODE")).toBe("5 NOTACODE");
+  });
+
+  it("shows a chain's amount when the server describes its token", () => {
+    expect(
+      chainAmount(base, { name: "Base", symbol: "USDC", decimals: 6 }),
+    ).toBe("0.01 USDC");
+    expect(chainAmount(base, { name: "Base" })).toBeNull();
+  });
+
+  it("names networks the server didn't describe", () => {
+    expect(networkDisplay("stellar:testnet", {})).toEqual({
+      name: "Stellar Testnet",
+    });
+    expect(networkDisplay("stellar:pubnet", {}).name).toBe("Stellar");
+    expect(
+      networkDisplay("eip155:8453", {
+        networks: { "eip155:8453": { name: "Base" } },
+      }).name,
+    ).toBe("Base");
+  });
+
+  it("pays on EVM, Stellar and Gno, not NEAR", () => {
+    expect(familyOf(base.network)).toBe("eip155");
+    expect(familyOf(stellar.network)).toBe("stellar");
+    expect(familyOf(gno.network)).toBe("gno");
+    expect(canPay(near.network)).toBe(false);
+    expect(canPay("toString:x")).toBe(false);
+  });
+});

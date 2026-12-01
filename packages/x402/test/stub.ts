@@ -10,6 +10,7 @@ const token = (id: string, address: string, decimals: number) => {
     id,
     address,
     decimals,
+    symbol: id.split("-")[0]!.toUpperCase(),
   };
 };
 
@@ -17,18 +18,24 @@ const chains = [
   {
     id: "stellar",
     caip2Id: "stellar:testnet",
+    name: "Stellar Testnet",
+    icon: "https://icons.test/stellar.png",
     settlementToken: token("usdc-xlm", "CUSDC", 7),
     usdPeggedToken: token("usdc-xlm", "CUSDC", 7),
   },
   {
     id: "base",
     caip2Id: "eip155:84532",
+    name: "Base Sepolia",
+    icon: "https://icons.test/base.png",
     settlementToken: token("usdc-base", "0xusdc", 6),
     usdPeggedToken: token("usdc-base", "0xusdc", 6),
   },
   {
     id: "gno",
     caip2Id: "gno:test",
+    name: "Gno.land",
+    icon: "https://icons.test/gno.png",
     settlementToken: token("gnot", "ugnot", 6),
     usdPeggedToken: token("tusd", "tusd", 6),
   },

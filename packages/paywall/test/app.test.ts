@@ -1,0 +1,455 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  decodePaymentSignatureHeader,
+  encodePaymentRequiredHeader,
+} from "@x402/core/http";
+import { mount } from "../src/browser/app";
+import type { Family, Wallet } from "../src/browser/wallet";
+import { base, gno, near, required, stellar } from "./fixtures";
+
+const wallet: Wallet = {
+  name: "Test wallet",
+  address: "0x2222222222222222222222222222222222222222",
+  pay: vi.fn(async () => ({ signature: "0xsig" })),
+  // 0.5 USDC
+  balance: vi.fn(async () => 500000n),
+};
+
+const connect = vi.fn<Family["connect"]>(async () => wallet);
+
+vi.mock("../src/browser/families", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/browser/families")>()),
+  loadFamily: vi.fn(async () => ({ connect })),
+}));
+
+const config = {
+  price: "0.01",
+  currency: "USD",
+  networks: {
+    "eip155:84532": {
+      name: "Base Sepolia",
+      symbol: "USDC",
+      decimals: 6,
+    },
+    "stellar:testnet": {
+      name: "Stellar Testnet",
+      symbol: "USDC",
+      decimals: 7,
+    },
+  },
+};
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const settle = async () => {
+  for (let i = 0; i < 10; i++) await tick();
+};
+
+const buttons = (root: HTMLElement) => [...root.querySelectorAll("button")];
+const click = (root: HTMLElement, text: string) => {
+  const button = buttons(root).find((b) => b.textContent?.includes(text));
+  if (!button) throw new Error(`no button ${text} in ${root.textContent}`);
+  button.click();
+};
+
+let root: HTMLElement;
+
+beforeEach(() => {
+  document.body.innerHTML = "";
+  root = document.createElement("div");
+  document.body.append(root);
+  vi.clearAllMocks();
+});
+
+describe("paywall page", () => {
+  it("says payment is required and what for, then lists the chains", () => {
+    mount({
+      root,
+      paymentRequired: required(),
+      config,
+      url: "https://blog.test/article",
+    });
+
+    const chains = [...root.querySelectorAll(".option")].map(
+      (c) => c.textContent,
+    );
+    expect(chains).toEqual([
+      "Base Sepolia",
+      "Stellar Testnet",
+      "Gno.land test11",
+    ]);
+    expect(root.querySelector(".title")?.textContent).toBe("Payment Required");
+    expect(root.querySelector(".price")).toBeNull();
+    expect(root.querySelector(".description")?.textContent).toBe(
+      "A short article. To access this content, please pay $0.01.",
+    );
+    expect(root.querySelector(".merchant")).toBeNull();
+    expect(root.querySelector(".testnet")).toBeNull();
+    expect(root.querySelector(".question")?.textContent).toBe(
+      "How would you like to pay?",
+    );
+    expect(root.querySelector(".sheet + .powered")?.textContent).toBe(
+      "Powered byKite",
+    );
+  });
+
+  it("narrows the chains to the search, keeping the search box", () => {
+    mount({
+      root,
+      paymentRequired: required(),
+      config,
+      url: "https://blog.test/article",
+    });
+
+    const search = root.querySelector<HTMLInputElement>(".search-input")!;
+    const names = () =>
+      [...root.querySelectorAll(".option")].map((c) => c.textContent);
+
+    search.value = "stel";
+    search.dispatchEvent(new Event("input"));
+    expect(names()).toEqual(["Stellar Testnet"]);
+    expect(root.querySelector(".search-input")).toBe(search);
+
+    search.value = "eip155";
+    search.dispatchEvent(new Event("input"));
+    expect(names()).toEqual(["Base Sepolia"]);
+
+    search.value = "solana";
+    search.dispatchEvent(new Event("input"));
+    expect(names()).toEqual([]);
+    const empty = root.querySelector<HTMLElement>(".empty")!;
+    expect(empty.hidden).toBe(false);
+    expect(empty.querySelector(".empty-title")?.textContent).toBe(
+      "No chain called “solana”",
+    );
+    expect(
+      [...empty.querySelectorAll(".suggestion")].map((b) => b.textContent),
+    ).toEqual(["Base Sepolia", "Stellar Testnet", "Gno.land test11"]);
+
+    empty.querySelector<HTMLButtonElement>(".link")!.click();
+    expect(search.value).toBe("");
+    expect(names()).toHaveLength(3);
+  });
+
+  it("filters by one or more network families from the dropdown", () => {
+    const sepolia = { ...base, network: "eip155:11155111" as const };
+    mount({
+      root,
+      paymentRequired: required([base, sepolia, stellar, gno]),
+      config: {
+        ...config,
+        networks: {
+          ...config.networks,
+          "eip155:11155111": { name: "Sepolia" },
+        },
+      },
+      url: "https://blog.test/article",
+    });
+
+    const names = () =>
+      [...root.querySelectorAll(".group .option")].map((c) => c.textContent);
+    const button = () =>
+      root.querySelector<HTMLButtonElement>(".filter-button")!;
+    const menu = () => root.querySelector<HTMLElement>(".menu")!;
+    const item = (label: string) =>
+      [...menu().querySelectorAll<HTMLLabelElement>(".menu-item")].find(
+        (i) => i.querySelector(".menu-label")!.textContent === label,
+      )!;
+    const tick = (label: string) => {
+      const input = item(label).querySelector("input")!;
+      input.checked = !input.checked;
+      input.dispatchEvent(new Event("change"));
+    };
+    const checked = () =>
+      [...menu().querySelectorAll<HTMLLabelElement>(".menu-item")]
+        .filter((i) => i.querySelector("input")!.checked)
+        .map((i) => i.querySelector(".menu-label")!.textContent);
+
+    expect(menu().hidden).toBe(true);
+    button().click();
+    expect(menu().hidden).toBe(false);
+    expect(
+      [...menu().querySelectorAll(".menu-item")].map((i) => i.textContent),
+    ).toEqual(["All networks", "EVM", "Stellar", "Gno.land"]);
+    expect(checked()).toEqual(["All networks"]);
+
+    tick("EVM");
+    expect(names()).toEqual(["Base Sepolia", "Sepolia"]);
+    expect(checked()).toEqual(["EVM"]);
+    expect(button().querySelector(".count")?.textContent).toBe("1");
+
+    tick("Gno.land");
+    expect(names()).toEqual(["Base Sepolia", "Sepolia", "Gno.land test11"]);
+    expect(button().querySelector(".count")?.textContent).toBe("2");
+
+    // with the search, and nothing left: say so and offer what's in the filter
+    const search = root.querySelector<HTMLInputElement>(".search-input")!;
+    search.value = "stellar";
+    search.dispatchEvent(new Event("input"));
+    expect(root.querySelector(".empty-title")?.textContent).toBe(
+      "No EVM or Gno.land chain called “stellar”",
+    );
+    expect(
+      [...root.querySelectorAll(".suggestion")].map((b) => b.textContent),
+    ).toEqual(["Base Sepolia", "Sepolia", "Gno.land test11"]);
+
+    tick("All networks");
+    expect(names()).toEqual(["Stellar Testnet"]);
+    expect(button().querySelector(".count")).toBeNull();
+
+    // every family ticked is all of them
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    tick("EVM");
+    tick("Stellar");
+    tick("Gno.land");
+    expect(checked()).toEqual(["All networks"]);
+
+    // a click elsewhere closes it
+    document.body.click();
+    expect(menu().hidden).toBe(true);
+  });
+
+  it("has no filter when every chain is of one kind", () => {
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+    });
+    expect(root.querySelector(".filter-button")).toBeNull();
+  });
+
+  it("shows the wallet's balance on review, and stops a payment it can't cover", async () => {
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+    });
+    click(root, "Base Sepolia");
+    await settle();
+
+    const rows = () =>
+      [...root.querySelectorAll(".row")].map((r) => r.textContent);
+    expect(rows()).toEqual([
+      "WalletTest wallet · 0x2222…2222",
+      "NetworkBase Sepolia",
+      "Balance0.5 USDC",
+    ]);
+    expect(root.querySelector(".due")?.textContent).toBe("Pay0.01 USDC≈$0.01");
+
+    vi.mocked(wallet.balance).mockResolvedValueOnce(5000n);
+    root.querySelector<HTMLButtonElement>(".back")!.click();
+    click(root, "Base Sepolia");
+    await settle();
+
+    expect(rows()[2]).toBe("Balance0.005 USDC");
+    expect(root.querySelector(".error")?.textContent).toMatch(
+      /^Not enough to pay: this wallet holds 0\.005 USDC/,
+    );
+    expect(buttons(root).find((b) => b.textContent === "Pay")!.disabled).toBe(
+      true,
+    );
+  });
+
+  it("says so when no chain can be paid from a browser", () => {
+    mount({
+      root,
+      paymentRequired: required([near]),
+      config,
+      url: "https://blog.test/article",
+    });
+    expect(root.querySelector(".error")?.textContent).toMatch(
+      /can't be paid from a browser wallet/,
+    );
+  });
+
+  it("connects, pays and shows the paid page", async () => {
+    const fetch = vi.fn(
+      async (_url: RequestInfo | URL, _init?: RequestInit) =>
+        new Response("<h1>The article</h1>", {
+          headers: { "content-type": "text/html" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const replaceDocument = vi.fn();
+
+    mount({
+      root,
+      paymentRequired: required([base, stellar, gno]),
+      config,
+      url: "https://blog.test/article",
+      replaceDocument,
+    });
+    click(root, "Base Sepolia");
+    await settle();
+
+    expect(connect).toHaveBeenCalledWith(
+      base,
+      expect.objectContaining({ config }),
+    );
+    expect(root.textContent).toContain("Test wallet · 0x2222…2222");
+
+    click(root, "Pay");
+    await settle();
+
+    expect(wallet.pay).toHaveBeenCalledWith(base);
+    const init = fetch.mock.calls[0]![1] as RequestInit;
+    expect(
+      decodePaymentSignatureHeader(
+        (init.headers as Record<string, string>)["PAYMENT-SIGNATURE"]!,
+      ).accepted,
+    ).toEqual(base);
+    expect(replaceDocument).toHaveBeenCalledWith("<h1>The article</h1>");
+  });
+
+  it("hands any other response to the browser exactly as it came", async () => {
+    const json = '{"article":"The <page> pays for itself","price":0.01}';
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(json, {
+            headers: { "content-type": "application/json; charset=utf-8" },
+          }),
+      ),
+    );
+    const blobs: Blob[] = [];
+    const createObjectURL = vi
+      .spyOn(URL, "createObjectURL")
+      .mockImplementation((blob) => {
+        blobs.push(blob as Blob);
+        return "blob:https://blog.test/paid";
+      });
+    const replaceDocument = vi.fn();
+    const open = vi.fn();
+
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+      replaceDocument,
+      open,
+    });
+    click(root, "Base Sepolia");
+    await settle();
+    click(root, "Pay");
+    await settle();
+
+    expect(replaceDocument).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith("blob:https://blog.test/paid");
+    expect(blobs[0]!.type).toBe("application/json; charset=utf-8");
+    expect(await blobs[0]!.text()).toBe(json);
+    createObjectURL.mockRestore();
+  });
+
+  it("opens a resource it can't show as HTML", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(new Uint8Array([37, 80, 68, 70]), {
+            headers: { "content-type": "application/pdf" },
+          }),
+      ),
+    );
+    const open = vi.fn();
+
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+      open,
+    });
+    click(root, "Base Sepolia");
+    await settle();
+    click(root, "Pay");
+    await settle();
+
+    expect(open.mock.calls[0]![0]).toMatch(/^blob:/);
+  });
+
+  it("goes back to the chains with the server's reason when it refuses", async () => {
+    const again = {
+      ...required([base]),
+      error: "This payment has already been used",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response("", {
+            status: 402,
+            headers: { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(again) },
+          }),
+      ),
+    );
+
+    mount({
+      root,
+      paymentRequired: required([base, stellar]),
+      config,
+      url: "https://blog.test/article",
+    });
+    click(root, "Base Sepolia");
+    await settle();
+    click(root, "Pay");
+    await settle();
+
+    expect(root.querySelector(".error")?.textContent).toBe(
+      "This payment has already been used",
+    );
+    expect(root.querySelectorAll(".option")).toHaveLength(1);
+  });
+
+  it("stays connected when the wallet doesn't sign", async () => {
+    vi.mocked(wallet.pay).mockRejectedValueOnce(
+      new Error("You declined the payment in your wallet"),
+    );
+
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+    });
+    click(root, "Base Sepolia");
+    await settle();
+    click(root, "Pay");
+    await settle();
+
+    expect(root.querySelector(".error")?.textContent).toBe(
+      "You declined the payment in your wallet",
+    );
+    expect(buttons(root).some((b) => b.textContent === "Pay")).toBe(true);
+  });
+});
+
+describe("chain icons", () => {
+  it("fall back to a wallet tile when they don't load", () => {
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config: {
+        ...config,
+        networks: {
+          "eip155:84532": {
+            name: "Base Sepolia",
+            icon: "https://icons.test/missing.png",
+          },
+        },
+      },
+      url: "https://blog.test/article",
+    });
+
+    const img = root.querySelector<HTMLImageElement>(".option img")!;
+    img.dispatchEvent(new Event("error"));
+
+    expect(root.querySelector(".option img")).toBeNull();
+    expect(root.querySelector(".option .tile")).not.toBeNull();
+  });
+});
