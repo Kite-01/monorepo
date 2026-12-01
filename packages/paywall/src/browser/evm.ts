@@ -1,4 +1,5 @@
-import { chainFor, evmWallet } from "../wallets/evm";
+import { evmWallet } from "../wallets/evm";
+import { chainFor } from "./chains";
 import type { Family } from "./wallet";
 
 // RainbowKit, set up as on Kite's checkout, picks and connects the wallet
@@ -16,11 +17,6 @@ export const evm: Family = {
       stylesheet: `${context.assets}rainbowkit.css`,
     });
 
-    return connected
-      ? evmWallet({
-          ...connected,
-          chainNames: name ? { [requirements.network]: name } : undefined,
-        })
-      : null;
+    return connected ? evmWallet({ ...connected, chains: [chain] }) : null;
   },
 };

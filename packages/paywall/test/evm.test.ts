@@ -2,7 +2,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { getAddress, recoverTypedDataAddress } from "viem";
-import { chainFor, chainIdOf, evmWallet } from "../src/wallets/evm";
+import { chainFor } from "../src/browser/chains";
+import { chainIdOf, evmWallet } from "../src/wallets/evm";
+import { baseSepolia } from "viem/chains";
 import { WalletError } from "../src/wallets/wallet";
 import { base } from "./fixtures";
 
@@ -43,6 +45,7 @@ const connected = (provider: never) => ({
   name: "MetaMask",
   address: account.address,
   provider,
+  chains: [baseSepolia],
 });
 
 describe("evm", () => {
@@ -136,6 +139,17 @@ describe("evm", () => {
     rpc.mockRejectedValue(new Error("offline"));
     expect(await payer.balance(base)).toBeNull();
     vi.unstubAllGlobals();
+  });
+
+  it("refuses a chain it wasn't given", async () => {
+    const wallet = fakeProvider();
+    await expect(
+      evmWallet(connected(wallet.provider)).pay({
+        ...base,
+        network: "eip155:1",
+      }),
+    ).rejects.toThrow("This wallet can't pay on eip155:1");
+    expect(wallet.calls).toEqual([]);
   });
 
   it("doesn't switch a wallet already on the chain", async () => {

@@ -343,18 +343,16 @@ export const mount = (options: AppOptions) => {
       : null;
   };
 
+  // a wallet without an icon shows its name alone
   const walletIcon = (wallet: Wallet) => {
-    const tile = () => h("span", { className: "tile" }, markup(icons.wallet));
-    if (!wallet.icon) return tile();
+    if (!wallet.icon) return null;
 
     const img = h("img", {
       className: "wallet-icon",
       src: wallet.icon,
       alt: "",
     });
-    img.addEventListener("error", () => img.replaceWith(tile()), {
-      once: true,
-    });
+    img.addEventListener("error", () => img.remove(), { once: true });
     return img;
   };
 

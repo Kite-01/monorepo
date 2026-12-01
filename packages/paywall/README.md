@@ -59,7 +59,7 @@ import {
   submit,
 } from "@kite-01/paywall/wallets";
 
-const wallet = evmWallet({ name: "MetaMask", address, provider });
+const wallet = evmWallet({ name: "MetaMask", address, provider, chains }); // viem chains it may pay on
 // or stellarWallet({ name, address, signAuthEntry }), or gnoWallet({ adena, address })
 
 const requirements = paymentRequired.accepts[0];

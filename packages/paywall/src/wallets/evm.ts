@@ -4,7 +4,6 @@ import {
   createPublicClient,
   createWalletClient,
   custom,
-  defineChain,
   erc20Abi,
   http,
   numberToHex,
@@ -31,30 +30,6 @@ export const chainIdOf = (network: string) => {
   }
 
   return id;
-};
-
-// viem's chain list is large, so it's only loaded when a chain is needed
-const known = async (id: number) => {
-  const chains = await import("viem/chains");
-  return (Object.values(chains) as Chain[]).find((chain) => chain?.id === id);
-};
-
-/** The chain as wallets and wagmi need it, with viem's public RPC. */
-export const chainFor = async (network: string, name?: string) => {
-  const id = chainIdOf(network);
-  const chain = await known(id);
-
-  return defineChain({
-    ...chain,
-    id,
-    name: name ?? chain?.name ?? network,
-    nativeCurrency: chain?.nativeCurrency ?? {
-      name: "Ether",
-      symbol: "ETH",
-      decimals: 18,
-    },
-    rpcUrls: { default: { http: chain?.rpcUrls.default.http ?? [] } },
-  });
 };
 
 const switchTo = async (provider: EIP1193Provider, chain: Chain) => {
@@ -111,17 +86,23 @@ export const evmWallet = (options: {
   icon?: string;
   address: `0x${string}`;
   provider: EIP1193Provider;
-  /** Chain names by CAIP-2 id, for a wallet that has to add the chain. */
-  chainNames?: Record<string, string>;
+  /** The chains it may pay on, as viem defines them: a wallet that lacks one is asked to add it. */
+  chains: readonly Chain[];
 }): Wallet => {
-  const { name, icon, address, provider, chainNames } = options;
+  const { name, icon, address, provider, chains } = options;
   const client = createWalletClient({
     account: address,
     transport: custom(provider),
   });
 
   const chainOf = (requirements: PaymentRequirements) => {
-    return chainFor(requirements.network, chainNames?.[requirements.network]);
+    const id = chainIdOf(requirements.network);
+    const chain = chains.find((candidate) => candidate.id === id);
+    if (!chain) {
+      throw new WalletError(`This wallet can't pay on ${requirements.network}`);
+    }
+
+    return chain;
   };
 
   return {
@@ -129,7 +110,7 @@ export const evmWallet = (options: {
     icon,
     address,
     pay: async (requirements) => {
-      await switchTo(provider, await chainOf(requirements));
+      await switchTo(provider, chainOf(requirements));
 
       const scheme = new ExactEvmScheme({
         address,
@@ -154,7 +135,7 @@ export const evmWallet = (options: {
     },
     // read from the chain's public RPC, so the wallet needn't switch to show it
     balance: async (requirements) => {
-      const chain = await chainOf(requirements);
+      const chain = chainOf(requirements);
       if (!chain.rpcUrls.default.http.length) {
         return null;
       }
