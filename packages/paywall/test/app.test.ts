@@ -305,17 +305,26 @@ describe("paywall page", () => {
     expect(replaceDocument).toHaveBeenCalledWith("<h1>The article</h1>");
   });
 
-  it("replaces the page with any other resource too", async () => {
+  it("hands any other response to the browser exactly as it came", async () => {
+    const json = '{"article":"The <page> pays for itself","price":0.01}';
     vi.stubGlobal(
       "fetch",
       vi.fn(
         async () =>
-          new Response("# The <article>", {
-            headers: { "content-type": "text/markdown" },
+          new Response(json, {
+            headers: { "content-type": "application/json; charset=utf-8" },
           }),
       ),
     );
+    const blobs: Blob[] = [];
+    const createObjectURL = vi
+      .spyOn(URL, "createObjectURL")
+      .mockImplementation((blob) => {
+        blobs.push(blob as Blob);
+        return "blob:https://blog.test/paid";
+      });
     const replaceDocument = vi.fn();
+    const open = vi.fn();
 
     mount({
       root,
@@ -323,17 +332,18 @@ describe("paywall page", () => {
       config,
       url: "https://blog.test/article",
       replaceDocument,
+      open,
     });
     click(root, "Base Sepolia");
     await settle();
     click(root, "Pay");
     await settle();
 
-    expect(replaceDocument).toHaveBeenCalledOnce();
-    expect(replaceDocument.mock.calls[0]![0]).toContain("<pre");
-    expect(replaceDocument.mock.calls[0]![0]).toContain(
-      "# The &lt;article&gt;</pre>",
-    );
+    expect(replaceDocument).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith("blob:https://blog.test/paid");
+    expect(blobs[0]!.type).toBe("application/json; charset=utf-8");
+    expect(await blobs[0]!.text()).toBe(json);
+    createObjectURL.mockRestore();
   });
 
   it("opens a resource it can't show as HTML", async () => {

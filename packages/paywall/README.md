@@ -1,6 +1,6 @@
 # @kite-01/paywall
 
-The page a browser gets with an [x402](https://x402.org) `402 Payment Required`. It lists the chains in the 402's `accepts`, connects a wallet for the one the payer picks, signs the payment and requests the page again with it. Whatever the URL then answers replaces the paywall, as if it had been free: a page, text, an image or a file.
+The page a browser gets with an [x402](https://x402.org) `402 Payment Required`. It lists the chains in the 402's `accepts`, connects a wallet for the one the payer picks, signs the payment and requests the page again with it. What the URL then answers is shown exactly as it came, as if it had been free: an HTML page replaces the paywall at the same address, and anything else (JSON, text, an image, a file) goes to the browser unchanged, with its own content type. x402 clients get the response straight from the server, as always.
 
 Agents and other x402 clients still get the JSON 402 from the same URL, so one route serves both.
 

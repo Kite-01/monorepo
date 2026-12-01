@@ -57,13 +57,6 @@ const markup = (html: string, className?: string) => {
   return span;
 };
 
-const escapeHtml = (value: string) => {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
-};
-
 const messageOf = (error: unknown) => {
   if (error instanceof WalletError) return error.message;
   const message = (error as { message?: unknown })?.message;
@@ -82,13 +75,14 @@ export type AppOptions = {
   assets?: string;
   /** Replaces this page with the paid resource's HTML. */
   replaceDocument?: (html: string) => void;
-  /** Opens a paid resource the page can't show as HTML, such as a PDF. */
+  /** Hands any paid response but HTML to the browser, as it came. */
   open?: (url: string) => void;
 };
 
 /**
- * Shows a paid response in place of the paywall, as the browser would have
- * shown it had the request not needed paying for.
+ * Shows a paid response as it came, in place of the paywall: an HTML page
+ * becomes this page, and anything else goes to the browser unchanged, with its
+ * own content type, to show or download as it would any other response.
  */
 export const showPaid = async (
   response: Response,
@@ -98,27 +92,6 @@ export const showPaid = async (
 
   if (type.includes("text/html") || type.includes("application/xhtml+xml")) {
     options.replaceDocument(await response.text());
-    return;
-  }
-
-  if (type.startsWith("image/")) {
-    const src = URL.createObjectURL(await response.blob());
-    options.replaceDocument(
-      `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0e0e0e"><img src="${src}" alt="" style="max-width:100%;max-height:100vh">`,
-    );
-    return;
-  }
-
-  if (
-    type.startsWith("text/") ||
-    type.includes("json") ||
-    type.includes("xml") ||
-    !type
-  ) {
-    const text = await response.text();
-    options.replaceDocument(
-      `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><pre style="margin:8px;white-space:pre-wrap;word-wrap:break-word;font-family:monospace">${escapeHtml(text)}</pre>`,
-    );
     return;
   }
 
