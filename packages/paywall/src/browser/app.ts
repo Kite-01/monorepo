@@ -397,7 +397,7 @@ export const mount = (options: AppOptions) => {
       required.resource?.description?.trim().replace(/\.$/, "") ||
       "Access to protected content";
     return [
-      h("h1", { className: "title" }, "Payment required"),
+      h("h1", { className: "title" }, "Payment Required"),
       h(
         "p",
         { className: "description" },
