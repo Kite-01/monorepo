@@ -35,6 +35,33 @@ export type X402Options = {
   free?: (request: Request) => boolean;
   /** Defaults to an in-memory set. */
   settled?: SettledStore;
+  /** Answers a browser with this page instead of JSON, so a person can pay too. */
+  paywall?: Paywall;
+};
+
+/** How a paywall shows a chain, from what Kite knows about it. */
+export type PaywallNetwork = {
+  name: string;
+  icon?: string;
+  /** The token amounts are in, such as USDC. */
+  symbol?: string;
+  decimals?: number;
+};
+
+/** What the middleware tells the paywall about each unpaid browser request. */
+export type PaywallRequest = {
+  currentUrl: string;
+  price: string;
+  currency: string;
+  networks: Record<string, PaywallNetwork>;
+};
+
+/** Renders the 402 a browser gets, such as `paywall()` from `@kite-01/paywall`. */
+export type Paywall = {
+  generateHtml: (
+    paymentRequired: PaymentRequired,
+    config: PaywallRequest,
+  ) => string;
 };
 
 /** Send `response` as it is, or run the route and add `headers` to its response. */
@@ -46,6 +73,7 @@ type Chain = {
   network: string;
   chainId: string;
   asset: string;
+  display: PaywallNetwork;
 };
 
 type Offer = {
@@ -69,6 +97,13 @@ const json = (status: number, body: unknown, headers: HeadersInit = {}) => {
   }
 
   return response;
+};
+
+// as @x402/core tells a browser from an x402 client
+const isBrowser = (request: Request) => {
+  const accept = request.headers.get("accept") ?? "";
+  const userAgent = request.headers.get("user-agent") ?? "";
+  return accept.includes("text/html") && userAgent.includes("Mozilla");
 };
 
 const refused = (error: unknown) => {
@@ -199,6 +234,12 @@ export const x402 = (options: X402Options) => {
           network: chain.caip2Id,
           chainId: chain.id,
           asset: token.address,
+          display: {
+            name: chain.name,
+            icon: chain.icon,
+            symbol: token.symbol,
+            decimals: token.decimals,
+          },
         },
       ];
     });
@@ -248,10 +289,34 @@ export const x402 = (options: X402Options) => {
       });
     }
 
+    const headers = {
+      "PAYMENT-REQUIRED": encodePaymentRequiredHeader(required),
+    };
+
+    if (options.paywall && isBrowser(request)) {
+      const html = options.paywall.generateHtml(required, {
+        currentUrl: request.url,
+        price,
+        currency,
+        networks: Object.fromEntries(
+          chains.map((chain) => [chain.network, chain.display]),
+        ),
+      });
+
+      return {
+        response: new Response(html, {
+          status: 402,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "no-store",
+            ...headers,
+          },
+        }),
+      };
+    }
+
     return {
-      response: json(402, required, {
-        "PAYMENT-REQUIRED": encodePaymentRequiredHeader(required),
-      }),
+      response: json(402, required, headers),
     };
   };
 

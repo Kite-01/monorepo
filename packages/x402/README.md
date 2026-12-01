@@ -25,6 +25,7 @@ const options = {
 - `auth`: passed to `@kite-01/sdk`'s `Kite`. The API key needs the `x402`, `quotes:write` and `Transfer:Read` scopes.
 - `free(request)`: return `true` to let a request through without paying. By default every request is charged.
 - `settled`: where settled payments are recorded (see below).
+- `paywall`: the page a browser gets instead of the JSON 402, so a person can pay too (see below).
 
 Create one middleware per route price and currency. Each keeps one open offer per chain and reuses it until Kite stops accepting it, because every new offer opens a transfer, and on NEAR that pays a storage deposit. Each offer's quote carries the route's price and currency in its `meta`, and a payment is only accepted for an offer with the same ones. As with any x402 server, routes with the same price and currency accept each other's payments.
 
@@ -114,6 +115,22 @@ x402({
   },
 });
 ```
+
+## Browsers
+
+Without a `paywall`, a browser gets the same JSON 402 as an x402 client. With [`@kite-01/paywall`](../paywall), it gets a page that lists the chains your Kite app takes x402 payments on, connects a wallet for the one the payer picks, pays and loads the route:
+
+```ts
+import { paywall } from "@kite-01/paywall";
+
+app.get(
+  "/post",
+  x402({ ...options, paywall: paywall({ appName: "My blog" }) }),
+  (c) => c.html(post),
+);
+```
+
+The page gets the route's price and each chain's name, icon and token. A request is from a browser when it accepts `text/html` and its user agent says `Mozilla`; everything else, including the page's own paid request, gets JSON or the route. Any object with `generateHtml(paymentRequired, config)` works as a `paywall`.
 
 ## Errors
 

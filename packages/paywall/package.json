@@ -1,0 +1,53 @@
+{
+  "name": "@kite-01/paywall",
+  "version": "0.0.0",
+  "description": "The page a browser gets for an x402 402: pick a chain, connect a wallet, pay",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kite-01/monorepo.git",
+    "directory": "packages/paywall"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./browser/*": "./dist/browser/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "check": "tsc && tsc -p test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@x402/core": "2.32.0"
+  },
+  "devDependencies": {
+    "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@stellar/stellar-sdk": "17.4.0",
+    "@types/node": "25.9.9",
+    "@x402/evm": "2.32.0",
+    "@x402/stellar": "2.32.0",
+    "happy-dom": "20.9.0",
+    "viem": "2.56.9"
+  }
+}
