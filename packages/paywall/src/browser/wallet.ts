@@ -1,13 +1,6 @@
 import type { PaymentRequirements } from "@x402/core/types";
 import type { PaywallConfig } from "../types";
 
-/** A wallet the page can offer, such as one of several EVM extensions. */
-export type WalletOption = {
-  id: string;
-  name: string;
-  icon?: string;
-};
-
 /** A connected wallet that signs x402 payments on one network. */
 export type Wallet = {
   name: string;
@@ -18,8 +11,8 @@ export type Wallet = {
 
 export type ConnectContext = {
   config: PaywallConfig;
-  /** Asks which wallet to use when there's more than one; null if dismissed. */
-  choose: (options: WalletOption[]) => Promise<WalletOption | null>;
+  /** Where the page's script, fonts and stylesheets are, ending in a slash. */
+  assets: string;
 };
 
 /** Every chain of one kind, such as every EVM chain. */

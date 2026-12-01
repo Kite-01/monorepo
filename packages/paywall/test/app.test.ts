@@ -83,9 +83,14 @@ describe("paywall page", () => {
     expect(root.querySelector(".testnet")?.textContent).toBe(
       "Testnet: every payment here uses test funds",
     );
-    expect(root.querySelector(".merchant")?.textContent).toBe("BBlog");
-    expect(root.querySelector(".order")?.textContent).toMatch(
-      /^A short article\$0\.01$/,
+    expect(root.querySelector(".question")?.textContent).toBe(
+      "How would you like to pay?",
+    );
+    expect(root.querySelector(".lead")?.textContent).toMatch(
+      /^A short article · \$0\.01$/,
+    );
+    expect(root.querySelector(".sheet + .powered")?.textContent).toBe(
+      "Powered byKite",
     );
   });
 
@@ -140,35 +145,62 @@ describe("paywall page", () => {
     expect(replaceDocument).toHaveBeenCalledWith("<h1>The article</h1>");
   });
 
-  it("shows other content on the page", async () => {
+  it("replaces the page with any other resource too", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
         async () =>
-          new Response("# The article", {
+          new Response("# The <article>", {
             headers: { "content-type": "text/markdown" },
           }),
       ),
     );
+    const replaceDocument = vi.fn();
 
     mount({
       root,
       paymentRequired: required([base]),
       config,
       url: "https://blog.test/article",
+      replaceDocument,
     });
     click(root, "Base Sepolia");
     await settle();
     click(root, "Pay");
     await settle();
 
-    expect(root.querySelector(".status h2")?.textContent).toBe(
-      "Payment complete",
+    expect(replaceDocument).toHaveBeenCalledOnce();
+    expect(replaceDocument.mock.calls[0]![0]).toContain("<pre");
+    expect(replaceDocument.mock.calls[0]![0]).toContain(
+      "# The &lt;article&gt;</pre>",
     );
-    expect(root.querySelector(".status p")?.textContent).toBe(
-      "Blog has received your payment.",
+  });
+
+  it("opens a resource it can't show as HTML", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(new Uint8Array([37, 80, 68, 70]), {
+            headers: { "content-type": "application/pdf" },
+          }),
+      ),
     );
-    expect(root.querySelector(".content")?.textContent).toBe("# The article");
+    const open = vi.fn();
+
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+      open,
+    });
+    click(root, "Base Sepolia");
+    await settle();
+    click(root, "Pay");
+    await settle();
+
+    expect(open.mock.calls[0]![0]).toMatch(/^blob:/);
   });
 
   it("goes back to the chains with the server's reason when it refuses", async () => {
@@ -202,33 +234,6 @@ describe("paywall page", () => {
       "This payment has already been used",
     );
     expect(root.querySelectorAll(".option")).toHaveLength(1);
-  });
-
-  it("asks which wallet in the sheet when there are several", async () => {
-    connect.mockImplementationOnce(async (_accepted, context) => {
-      const picked = await context.choose([
-        { id: "a", name: "MetaMask" },
-        { id: "b", name: "Rabby" },
-      ]);
-      return picked ? { ...wallet, name: picked.name } : null;
-    });
-
-    mount({
-      root,
-      paymentRequired: required([base]),
-      config,
-      url: "https://blog.test/article",
-    });
-    click(root, "Base Sepolia");
-    await settle();
-
-    expect(root.querySelector(".sheet-header h2")?.textContent).toBe(
-      "Choose a wallet",
-    );
-    click(root, "Rabby");
-    await settle();
-
-    expect(root.textContent).toContain("Rabby · 0x2222…2222");
   });
 
   it("stays connected when the wallet doesn't sign", async () => {

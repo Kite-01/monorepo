@@ -15,9 +15,20 @@ export default defineConfig([
     platform: "browser",
     dts: false,
     minify: true,
+    inputOptions: {
+      // RainbowKit marks its modules "use client" for React Server Components
+      onLog: (level, log, handler) => {
+        if (log.code !== "MODULE_LEVEL_DIRECTIVE") handler(level, log);
+      },
+    },
     deps: { alwaysBundle: () => true, onlyBundle: false },
     clean: false,
     copy: [
+      {
+        from: "node_modules/@rainbow-me/rainbowkit/dist/index.css",
+        to: "dist/browser",
+        rename: "rainbowkit.css",
+      },
       ...["dm-sans", "bricolage-grotesque"].flatMap((font) => [
         {
           from: `node_modules/@fontsource-variable/${font}/files/${font}-latin-wght-normal.woff2`,

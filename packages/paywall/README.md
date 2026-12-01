@@ -1,6 +1,6 @@
 # @kite-01/paywall
 
-The page a browser gets with an [x402](https://x402.org) `402 Payment Required`. It lists the chains in the 402's `accepts`, connects a wallet for the one the payer picks, signs the payment and requests the page again with it. A paid HTML response replaces the paywall; anything else is shown on it.
+The page a browser gets with an [x402](https://x402.org) `402 Payment Required`. It lists the chains in the 402's `accepts`, connects a wallet for the one the payer picks, signs the payment and requests the page again with it. Whatever the URL then answers replaces the paywall, as if it had been free: a page, text, an image or a file.
 
 Agents and other x402 clients still get the JSON 402 from the same URL, so one route serves both.
 
@@ -39,11 +39,11 @@ A request is from a browser when it accepts `text/html` and its user agent says 
 
 The payer picks from the chains in `accepts` that a browser wallet can pay on:
 
-| Networks    | Wallets                                                                                       | Signs                                   |
-| ----------- | --------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `eip155:*`  | Any injected wallet (EIP-6963), such as MetaMask, Rabby or Coinbase                           | An EIP-3009 `transferWithAuthorization` |
-| `stellar:*` | [Stellar Wallets Kit](https://stellarwalletskit.dev): Freighter, xBull, Hana, Albedo and more | A Soroban auth entry; Kite pays the fee |
-| `gno:*`     | [Adena](https://www.adena.app)                                                                | A bank send of `ugnot`, not broadcast   |
+| Networks    | Wallets                                                                                                                                           | Signs                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `eip155:*`  | [RainbowKit](https://rainbowkit.com), as Kite's checkout sets it up: installed wallets (MetaMask, Rabby…), any browser wallet and Coinbase Wallet | An EIP-3009 `transferWithAuthorization` |
+| `stellar:*` | [Stellar Wallets Kit](https://stellarwalletskit.dev): Freighter, xBull, Hana, Albedo and more                                                     | A Soroban auth entry; Kite pays the fee |
+| `gno:*`     | [Adena](https://www.adena.app)                                                                                                                    | A bank send of `ugnot`, not broadcast   |
 
 Every chain of a supported kind works without changes to this package. NEAR isn't listed yet: its x402 payments are delegate actions, and the NEAR wallets in Wallet Selector don't sign those with a full-access key. Agents still pay on NEAR. When no chain in `accepts` can be paid from a browser, the page says so.
 
@@ -70,11 +70,11 @@ paywall({
 
 ## Look
 
-The page looks like Kite's checkout (the `/pay` page on a Kite server): the order on the left, the payment on the right, in DM Sans and Bricolage Grotesque. Its fonts ship next to its script, so it loads nothing from anywhere else; a black bar marks a testnet page.
+The page is one card in the middle of the screen, in the style of Kite's checkout (the `/pay` page on a Kite server): "How would you like to pay?" with a row per chain, then a review with the wallet, the network and the amount, and a Pay button. "Powered by Kite" sits under the card, and a black bar across the top marks a testnet. Its fonts (DM Sans and Bricolage Grotesque) ship next to its script.
 
 ## Content Security Policy
 
-The page has one inline JSON `<script>` (not executed) and an inline `<style>`, and loads its module and fonts from `scriptUrl`'s folder. Allow that origin in `script-src` and `font-src`, `'unsafe-inline'` in `style-src`, wallet and chain icons in `img-src`, and the RPCs above and your own origin in `connect-src`.
+The page has one inline JSON `<script>` (not executed) and an inline `<style>`, and loads its module, fonts and RainbowKit's stylesheet from `scriptUrl`'s folder. Allow that origin in `script-src`, `style-src` and `font-src`, `'unsafe-inline'` in `style-src`, wallet and chain icons in `img-src`, and the RPCs above and your own origin in `connect-src`.
 
 ## License
 

@@ -19,7 +19,7 @@ const fakeAdena = (chainId = "test11") => {
   } satisfies Adena;
 };
 
-const context = { config: {}, choose: vi.fn() };
+const context = { config: {}, assets: "/" };
 
 describe("gno", () => {
   it("signs a bank send of the amount to payTo, without broadcasting", async () => {

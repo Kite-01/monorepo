@@ -1,53 +1,50 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { recoverTypedDataAddress, getAddress } from "viem";
-import { chainIdOf, evm } from "../src/browser/evm";
-import { WalletError, type WalletOption } from "../src/browser/wallet";
+import { getAddress, recoverTypedDataAddress } from "viem";
+import { chainFor, chainIdOf, walletFor } from "../src/browser/evm";
+import { WalletError } from "../src/browser/wallet";
 import { base } from "./fixtures";
 
 const account = privateKeyToAccount(generatePrivateKey());
 
-const fakeWallet = (options: { chainId?: number; reject?: string } = {}) => {
+const fakeProvider = (options: { chainId?: number; reject?: string } = {}) => {
   let chainId = options.chainId ?? 1;
   const calls: string[] = [];
 
-  const provider = {
-    request: vi.fn(
-      async ({ method, params }: { method: string; params?: unknown[] }) => {
-        calls.push(method);
-        if (method === options.reject) {
-          throw Object.assign(new Error("User rejected"), { code: 4001 });
-        }
+  const request = vi.fn(
+    async ({ method, params }: { method: string; params?: unknown[] }) => {
+      calls.push(method);
+      if (method === options.reject) {
+        throw Object.assign(new Error("User rejected"), { code: 4001 });
+      }
 
-        switch (method) {
-          case "eth_requestAccounts":
-          case "eth_accounts":
-            return [account.address];
-          case "eth_chainId":
-            return `0x${chainId.toString(16)}`;
-          case "wallet_switchEthereumChain":
-            chainId = Number((params![0] as { chainId: string }).chainId);
-            return null;
-          case "eth_signTypedData_v4": {
-            const typed = JSON.parse(params![1] as string);
-            delete typed.types.EIP712Domain;
-            return account.signTypedData(typed);
-          }
-          default:
-            throw new Error(`unexpected ${method}`);
+      switch (method) {
+        case "eth_chainId":
+          return `0x${chainId.toString(16)}`;
+        case "wallet_switchEthereumChain":
+          chainId = Number((params![0] as { chainId: string }).chainId);
+          return null;
+        case "eth_signTypedData_v4": {
+          const typed = JSON.parse(params![1] as string);
+          delete typed.types.EIP712Domain;
+          return account.signTypedData(typed);
         }
-      },
-    ),
-  };
+        default:
+          throw new Error(`unexpected ${method}`);
+      }
+    },
+  );
 
-  return { provider, calls, chainId: () => chainId };
+  return { provider: { request } as never, calls, chainId: () => chainId };
 };
 
-const context = { config: {}, choose: vi.fn() };
+const context = { config: {}, assets: "/" };
 
-afterEach(() => {
-  delete (window as { ethereum?: unknown }).ethereum;
+const connected = (provider: never) => ({
+  name: "MetaMask",
+  address: account.address,
+  provider,
 });
 
 describe("evm", () => {
@@ -56,14 +53,33 @@ describe("evm", () => {
     expect(() => chainIdOf("eip155:x")).toThrow(WalletError);
   });
 
+  it("describes the chain for RainbowKit, preferring the paywall's names and RPCs", async () => {
+    const known = await chainFor("eip155:84532", {
+      config: {
+        networks: { "eip155:84532": { name: "Base Sepolia (Kite)" } },
+        rpcUrls: { "eip155:84532": "https://rpc.test" },
+      },
+      assets: "/",
+    });
+    expect(known).toMatchObject({
+      id: 84532,
+      name: "Base Sepolia (Kite)",
+      rpcUrls: { default: { http: ["https://rpc.test"] } },
+    });
+
+    const unknown = await chainFor("eip155:4242424242", context);
+    expect(unknown).toMatchObject({
+      id: 4242424242,
+      name: "eip155:4242424242",
+      nativeCurrency: { symbol: "ETH" },
+    });
+  });
+
   it("switches chain and signs an EIP-3009 authorization for the requirements", async () => {
-    const wallet = fakeWallet();
-    (window as { ethereum?: unknown }).ethereum = wallet.provider;
+    const wallet = fakeProvider();
+    const payer = walletFor(connected(wallet.provider), context);
 
-    const connected = (await evm.connect(base, context))!;
-    expect(connected.address).toBe(account.address);
-
-    const payload = (await connected.pay(base)) as {
+    const payload = (await payer.pay(base)) as {
       signature: `0x${string}`;
       authorization: Record<string, string>;
     };
@@ -104,58 +120,26 @@ describe("evm", () => {
     expect(signer).toBe(account.address);
   });
 
-  it("backs out when the payer rejects the connection", async () => {
-    (window as { ethereum?: unknown }).ethereum = fakeWallet({
-      reject: "eth_requestAccounts",
-    }).provider;
-    expect(await evm.connect(base, context)).toBeNull();
+  it("doesn't switch a wallet already on the chain", async () => {
+    const wallet = fakeProvider({ chainId: 84532 });
+    await walletFor(connected(wallet.provider), context).pay(base);
+    expect(wallet.calls).not.toContain("wallet_switchEthereumChain");
   });
 
   it("says so when the payer declines the signature", async () => {
-    (window as { ethereum?: unknown }).ethereum = fakeWallet({
+    const wallet = fakeProvider({
       chainId: 84532,
       reject: "eth_signTypedData_v4",
-    }).provider;
-
-    const connected = (await evm.connect(base, context))!;
-    await expect(connected.pay(base)).rejects.toThrow(
-      "You declined the payment in your wallet",
-    );
+    });
+    await expect(
+      walletFor(connected(wallet.provider), context).pay(base),
+    ).rejects.toThrow("You declined the payment in your wallet");
   });
 
-  it("asks which wallet when several announce themselves", async () => {
-    const first = fakeWallet();
-    const second = fakeWallet();
-    const announce = () => {
-      for (const [uuid, wallet] of [
-        ["a", first],
-        ["b", second],
-      ] as const) {
-        window.dispatchEvent(
-          new CustomEvent("eip6963:announceProvider", {
-            detail: {
-              info: { uuid, name: uuid, icon: "", rdns: uuid },
-              provider: wallet.provider,
-            },
-          }),
-        );
-      }
-    };
-    window.addEventListener("eip6963:requestProvider", announce);
-
-    const choose = vi.fn(async (options: WalletOption[]) => options[1]!);
-    const connected = await evm.connect(base, { config: {}, choose });
-
-    window.removeEventListener("eip6963:requestProvider", announce);
-    expect(choose.mock.calls[0]![0].map((o) => o.name)).toEqual(["a", "b"]);
-    expect(connected!.name).toBe("b");
-    expect(second.calls).toContain("eth_requestAccounts");
-    expect(first.calls).not.toContain("eth_requestAccounts");
-  });
-
-  it("explains when there's no wallet", async () => {
-    await expect(evm.connect(base, context)).rejects.toThrow(
-      /No EVM wallet found/,
-    );
+  it("says so when the payer won't switch chain", async () => {
+    const wallet = fakeProvider({ reject: "wallet_switchEthereumChain" });
+    await expect(
+      walletFor(connected(wallet.provider), context).pay(base),
+    ).rejects.toThrow(/Switch your wallet's network/);
   });
 });
