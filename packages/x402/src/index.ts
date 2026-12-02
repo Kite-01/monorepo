@@ -138,6 +138,7 @@ export const x402 = (options: X402Options) => {
           sourceTokenAddress: chain.asset,
           currency,
           price,
+          channel: "x402",
           meta: {
             x402: {
               price,
@@ -246,7 +247,9 @@ export const x402 = (options: X402Options) => {
     });
 
     if (!x402Chains.length) {
-      throw new Error("This Kite app takes x402 payments on no chain");
+      throw new Error(
+        "This Kite app takes x402 payments on no chain: x402 must be on for the chain, the app and the app's allowed chains, and the app must turn it on per chain",
+      );
     }
 
     return x402Chains;
