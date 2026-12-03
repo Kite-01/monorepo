@@ -18,8 +18,33 @@ export type ChainEventData = {
   } | null;
   /** Whether Kite allows x402 on the chain at all. */
   x402: boolean;
+  /** Whether payments on the chain can be paid out through CCTP. */
+  cctpPayout: boolean;
   /** Why, when there's more to say, e.g. a deploy dropped the chain. */
   reason?: string;
+};
+
+/** The states a CCTP payout moves through, announced as Payout events. */
+export type PayoutStatus =
+  "Pending" | "Burned" | "Attested" | "Delivered" | "Fallback" | "Failed";
+
+/** The data of a Payout event. */
+export type PayoutEventData = {
+  transferId: string;
+  status: PayoutStatus;
+  destinationChainId: string;
+  destinationCaip2Id: string;
+  recipient: string;
+  amount: string | null;
+  maxFee: string;
+  burnHash: string | null;
+  burnExplorerUrl: string | null;
+  destinationHash: string | null;
+  destinationExplorerUrl: string | null;
+  attempts: number;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type WebhookEvent = {
@@ -30,8 +55,10 @@ export type WebhookEvent = {
   /**
    * Chain is a system category: it reaches only system webhooks, which the
    * root key manages and which belong to no app. Its data is ChainEventData.
+   * Payout events carry PayoutEventData.
    */
-  category: "Transfer" | "Deposit" | "Recovery" | "ExcessRefund" | "Chain";
+  category:
+    "Transfer" | "Deposit" | "Recovery" | "ExcessRefund" | "Chain" | "Payout";
   previous: { status: string | null };
   current: { status: string };
   /**
