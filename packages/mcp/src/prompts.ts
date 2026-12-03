@@ -48,7 +48,7 @@ export const registerPrompts = (server: McpServer) => {
     },
     ({ id }) => {
       return ask(
-        `Get Kite transfer ${id} with transfers_get and explain it in plain words: its status, what happened step by step from its timeline, what was quoted and on which channel (checkout or x402), and whether it was paid out or refunded, or settled to the app's own address below the payout minimum. If it failed or was cancelled, say why and what can be done next.`,
+        `Get Kite transfer ${id} with transfers_get and explain it in plain words: its status, what happened step by step from its timeline, what was quoted and on which channel (checkout or x402), and whether it settled or was refunded. If it failed or was cancelled, say why and what can be done next.`,
       );
     },
   );

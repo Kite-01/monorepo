@@ -39,9 +39,6 @@
           "websiteUrl",
           "termsOfServiceUrl",
           "privacyPolicyUrl",
-          "payoutAsset",
-          "payoutAddress",
-          "payoutMinAmount",
           "x402Enabled",
           "x402Chains",
           "deletedAt",
@@ -80,31 +77,10 @@
               "null"
             ]
           },
-          "payoutAsset": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "payoutAddress": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "payoutMinAmount": {
-            "description": "Payments worth less than this many USD aren't paid out through NEAR Intents; they settle to the app's address on the chain they were paid on. Kite's own floor applies when it's higher.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "x402Enabled": {
-            "description": "Set with the root key: whether this app may take x402 payments at all",
             "type": "boolean"
           },
           "x402Chains": {
-            "description": "Set with the root key: the chains this app may accept x402 on. Turning the app off or removing a chain keeps each chain's own x402Enabled choice, which comes back if access returns.",
             "type": "array",
             "items": {
               "format": "uuid",
@@ -180,11 +156,9 @@
             "type": "string"
           },
           "x402Allowed": {
-            "description": "Whether the root key allows this app to accept x402 on this chain, and the app may use x402 at all",
             "type": "boolean"
           },
           "x402Enabled": {
-            "description": "The app's own choice to accept x402 on this chain; x402 runs only when it's on, x402Allowed is true and Kite supports x402 on the chain",
             "type": "boolean"
           },
           "createdAt": {
@@ -433,8 +407,7 @@
                 "Alchemy",
                 "QuickNode",
                 "Thirdweb",
-                "TrustWallet",
-                "NearIntents"
+                "TrustWallet"
               ]
             }
           },
@@ -446,8 +419,7 @@
                 "Alchemy",
                 "QuickNode",
                 "Thirdweb",
-                "TrustWallet",
-                "NearIntents"
+                "TrustWallet"
               ]
             }
           },
@@ -693,7 +665,6 @@
           "version",
           "icon",
           "supportsEIP3009",
-          "nearIntentsAssetId",
           "listed",
           "deletedAt",
           "createdAt",
@@ -738,12 +709,6 @@
           "supportsEIP3009": {
             "type": "boolean"
           },
-          "nearIntentsAssetId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "listed": {
             "type": "boolean"
           },
@@ -778,7 +743,6 @@
           "version",
           "icon",
           "supportsEIP3009",
-          "nearIntentsAssetId",
           "listed",
           "deletedAt",
           "createdAt",
@@ -823,12 +787,6 @@
           },
           "supportsEIP3009": {
             "type": "boolean"
-          },
-          "nearIntentsAssetId": {
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "listed": {
             "type": "boolean"
@@ -2480,163 +2438,6 @@
           }
         }
       },
-      "Payout": {
-        "additionalProperties": false,
-        "$id": "#/components/schemas/Payout",
-        "type": "object",
-        "required": [
-          "transferId",
-          "depositAddress",
-          "destinationAsset",
-          "destinationSymbol",
-          "destinationChain",
-          "recipient",
-          "refundTo",
-          "deadline",
-          "status",
-          "amountOut",
-          "refundedAmount",
-          "blockchainHash",
-          "explorerUrl",
-          "reason",
-          "createdAt",
-          "updatedAt"
-        ],
-        "properties": {
-          "transferId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "depositAddress": {
-            "minLength": 2,
-            "maxLength": 256,
-            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-            "type": "string"
-          },
-          "destinationAsset": {
-            "type": "string"
-          },
-          "destinationSymbol": {
-            "type": "string"
-          },
-          "destinationChain": {
-            "type": "string"
-          },
-          "recipient": {
-            "type": "string"
-          },
-          "refundTo": {
-            "minLength": 2,
-            "maxLength": 256,
-            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-            "type": "string"
-          },
-          "deadline": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "Pending",
-              "Processing",
-              "Delivered",
-              "Refunded",
-              "Failed"
-            ]
-          },
-          "amountOut": {
-            "pattern": "^[0-9]+$",
-            "maxLength": 78,
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "refundedAmount": {
-            "pattern": "^[0-9]+$",
-            "maxLength": 78,
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "blockchainHash": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "explorerUrl": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "reason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
-          }
-        }
-      },
-      "PayoutToken": {
-        "additionalProperties": false,
-        "$id": "#/components/schemas/PayoutToken",
-        "type": "object",
-        "required": [
-          "assetId",
-          "blockchain",
-          "symbol",
-          "decimals",
-          "contractAddress"
-        ],
-        "properties": {
-          "assetId": {
-            "type": "string"
-          },
-          "blockchain": {
-            "type": "string"
-          },
-          "symbol": {
-            "type": "string"
-          },
-          "decimals": {
-            "type": "integer"
-          },
-          "contractAddress": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "PayoutTokenList": {
-        "additionalProperties": false,
-        "$id": "#/components/schemas/PayoutTokenList",
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PayoutToken"
-            }
-          }
-        }
-      },
       "TransferDetails": {
         "additionalProperties": false,
         "$id": "#/components/schemas/TransferDetails",
@@ -2664,7 +2465,6 @@
           "createdAt",
           "updatedAt",
           "timeline",
-          "payout",
           "quote"
         ],
         "properties": {
@@ -3288,16 +3088,6 @@
               "$ref": "#/components/schemas/TransferTimelineEntry"
             }
           },
-          "payout": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Payout"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "quote": {
             "$ref": "#/components/schemas/QuoteDetails"
           }
@@ -3330,7 +3120,6 @@
           "createdAt",
           "updatedAt",
           "timeline",
-          "payout",
           "quote",
           "app"
         ],
@@ -3954,16 +3743,6 @@
             "items": {
               "$ref": "#/components/schemas/TransferTimelineEntry"
             }
-          },
-          "payout": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Payout"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "quote": {
             "$ref": "#/components/schemas/QuoteDetails"
@@ -5160,16 +4939,14 @@
               "Alchemy",
               "QuickNode",
               "Thirdweb",
-              "TrustWallet",
-              "NearIntents"
+              "TrustWallet"
             ]
           },
           "action": {
             "type": "string",
             "enum": [
               "GasSponsor",
-              "OnchainNotifier",
-              "Payout"
+              "OnchainNotifier"
             ]
           },
           "configured": {
@@ -5198,8 +4975,7 @@
                     "QuickNodeEvmContractEvents_ContractsListName",
                     "QuickNodeEvmContractEvents_EventHashesListName",
                     "QuickNodeWebhookSecurityToken",
-                    "ThirdwebSecretKey",
-                    "NearIntentsApiKey"
+                    "ThirdwebSecretKey"
                   ]
                 },
                 "type": {
@@ -5234,7 +5010,6 @@
         "required": [
           "version",
           "demo",
-          "payoutMinUsd",
           "operators",
           "chains"
         ],
@@ -5244,10 +5019,6 @@
           },
           "demo": {
             "type": "boolean"
-          },
-          "payoutMinUsd": {
-            "description": "Kite's payout minimum in USD: smaller payments settle to the app's address instead of through NEAR Intents",
-            "type": "number"
           },
           "operators": {
             "type": "array",
@@ -6199,30 +5970,6 @@
                       "string",
                       "null"
                     ]
-                  },
-                  "payoutAsset": {
-                    "minLength": 1,
-                    "maxLength": 256,
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "payoutAddress": {
-                    "minLength": 1,
-                    "maxLength": 256,
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "payoutMinAmount": {
-                    "pattern": "^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,6})?$",
-                    "description": "In USD. Payments worth less settle to the app's address on the chain they were paid on instead of being paid out through NEAR Intents. Can't be below Kite's floor; null leaves only Kite's floor.",
-                    "type": [
-                      "string",
-                      "null"
-                    ]
                   }
                 }
               }
@@ -6307,30 +6054,6 @@
                   "privacyPolicyUrl": {
                     "format": "uri",
                     "maxLength": 2048,
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "payoutAsset": {
-                    "minLength": 1,
-                    "maxLength": 256,
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "payoutAddress": {
-                    "minLength": 1,
-                    "maxLength": 256,
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "payoutMinAmount": {
-                    "pattern": "^(?:0|[1-9][0-9]{0,15})(?:\\.[0-9]{1,6})?$",
-                    "description": "In USD. Payments worth less settle to the app's address on the chain they were paid on instead of being paid out through NEAR Intents. Can't be below Kite's floor; null leaves only Kite's floor.",
                     "type": [
                       "string",
                       "null"
@@ -6455,7 +6178,7 @@
           "Apps"
         ],
         "summary": "Accept x402 on a chain, or stop",
-        "description": "Turning x402 on answers 403 when the app isn't enabled for x402 or the chain isn't in its allowed list. x402 runs for a payment only when all four levels are on: the chain (root), the app (root), the chain in the app's allowed list (root) and the app's own switch on that chain. Turning the app off or removing a chain leaves the app's own switch as it is, so its earlier choice comes back if access returns.",
+        "description": "Turning x402 on answers 403 when the app isn't enabled for x402 or the chain isn't in its allowed list",
         "parameters": [
           {
             "name": "chainId",
@@ -6542,7 +6265,7 @@
           "Apps"
         ],
         "summary": "Let an app use x402, or stop",
-        "description": "x402 runs for a payment only when all four levels are on: the chain (root), the app (root), the chain in the app's allowed list (root) and the app's own switch on that chain. Turning the app off or removing a chain leaves the app's own switch as it is, so its earlier choice comes back if access returns.",
+        "description": "Let's the root key give (or stop) an app access to x402",
         "parameters": [
           {
             "name": "appId",
@@ -6599,7 +6322,7 @@
           "Apps"
         ],
         "summary": "Allow an app to accept x402 on a chain",
-        "description": "Idempotent. The chain doesn't have to be one of the app's chains yet. x402 runs for a payment only when all four levels are on: the chain (root), the app (root), the chain in the app's allowed list (root) and the app's own switch on that chain. Turning the app off or removing a chain leaves the app's own switch as it is, so its earlier choice comes back if access returns.",
+        "description": "Idempotent. The chain doesn't have to be one of the app's chains yet.",
         "parameters": [
           {
             "name": "appId",
@@ -6644,7 +6367,7 @@
           "Apps"
         ],
         "summary": "Stop allowing an app to accept x402 on a chain",
-        "description": "Idempotent. x402 runs for a payment only when all four levels are on: the chain (root), the app (root), the chain in the app's allowed list (root) and the app's own switch on that chain. Turning the app off or removing a chain leaves the app's own switch as it is, so its earlier choice comes back if access returns.",
+        "description": "Idempotent.",
         "parameters": [
           {
             "name": "appId",
@@ -7130,7 +6853,6 @@
                     "type": "boolean"
                   },
                   "x402Enabled": {
-                    "description": "Kite's chain-level x402 switch, without touching the rest of the config. The chain must be configured.",
                     "type": "boolean"
                   }
                 }
@@ -7277,8 +6999,7 @@
                         "Alchemy",
                         "QuickNode",
                         "Thirdweb",
-                        "TrustWallet",
-                        "NearIntents"
+                        "TrustWallet"
                       ]
                     }
                   },
@@ -7291,8 +7012,7 @@
                         "Alchemy",
                         "QuickNode",
                         "Thirdweb",
-                        "TrustWallet",
-                        "NearIntents"
+                        "TrustWallet"
                       ]
                     }
                   },
@@ -7364,27 +7084,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TokenWithChain"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/tokens/payouts": {
-      "get": {
-        "operationId": "tokens.listPayouts",
-        "tags": [
-          "Tokens"
-        ],
-        "summary": "Tokens an app can be paid out in through NEAR Intents",
-        "responses": {
-          "200": {
-            "description": "Response for status 200",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PayoutTokenList"
                 }
               }
             }
@@ -8751,8 +8450,7 @@
                     "QuickNodeEvmContractEvents_ContractsListName",
                     "QuickNodeEvmContractEvents_EventHashesListName",
                     "QuickNodeWebhookSecurityToken",
-                    "ThirdwebSecretKey",
-                    "NearIntentsApiKey"
+                    "ThirdwebSecretKey"
                   ]
                 },
                 {
@@ -8970,7 +8668,6 @@
             "in": "query",
             "required": false,
             "schema": {
-              "description": "With the root key and no app: list system events (such as Chain) instead of apps' events",
               "type": "boolean"
             }
           },

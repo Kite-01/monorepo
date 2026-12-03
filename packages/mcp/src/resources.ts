@@ -52,8 +52,7 @@ export const registerResources = (server: McpServer, kite: Kite) => {
     "app",
     "kite://app",
     {
-      description:
-        "The app this key belongs to, with its payout settings and x402 access",
+      description: "The app this key belongs to, with its x402 access",
       mimeType: "application/json",
     },
     (uri) => read(uri, () => kite.apps.get()),
@@ -111,7 +110,7 @@ export const registerResources = (server: McpServer, kite: Kite) => {
       },
     }),
     {
-      description: "A transfer, with its quote, timeline and payout",
+      description: "A transfer, with its quote and timeline",
       mimeType: "application/json",
     },
     (uri, { id }) => {
