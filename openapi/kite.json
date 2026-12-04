@@ -2639,6 +2639,7 @@
           "burnExplorerUrl",
           "destinationHash",
           "destinationExplorerUrl",
+          "attested",
           "attempts",
           "error",
           "createdAt",
@@ -2705,6 +2706,9 @@
               "string",
               "null"
             ]
+          },
+          "attested": {
+            "type": "boolean"
           },
           "attempts": {
             "type": "integer"
