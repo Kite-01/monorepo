@@ -158,6 +158,15 @@ describe("paywall", () => {
     });
   });
 
+  it("sends extensions with the 402", async () => {
+    const extensions = { bazaar: { info: { output: { type: "text" } } } };
+    const { response } = await x402({ ...options, extensions })(
+      new Request(url),
+    );
+
+    expect(offersOf(response!).extensions).toEqual(extensions);
+  });
+
   it("takes @kite-01/paywall", async () => {
     const { response } = await x402({
       ...options,
