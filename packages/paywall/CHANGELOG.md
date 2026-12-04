@@ -1,5 +1,11 @@
 # @kite-01/paywall
 
+## 0.4.0
+
+### Minor Changes
+
+- 6168e68: Pay on NEAR from wallets that sign delegate actions, such as Meteor, and `nearWallet` in `@kite-01/paywall/wallets`.
+
 ## 0.3.0
 
 ### Minor Changes
