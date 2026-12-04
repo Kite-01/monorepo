@@ -1,5 +1,18 @@
 # @kite-01/mcp
 
+## 0.2.0
+
+### Minor Changes
+
+- 26c21f1: CCTP payouts: apps take `payoutChainId` and `payoutAddress`; transfers carry `settlement`, `settlementReason` and `payout`, whose `attested` says whether Circle attested the burn; chains report `CCTPPayout`; `transfers.retryPayout` (root key) retries a failed payout. `WebhookEvent` takes the `Payout` category, with `PayoutEventData` and `PayoutStatus`, and `ChainEventData` gains `CCTPPayout`. `overview.gas` (root key) reports the operator's gas on each chain, flagging those too low to keep settling.
+- 389126a: Tool schemas follow the server's new quote channel and x402 switches, and no longer carry payouts; the transfer prompt explains a transfer's channel.
+
+### Patch Changes
+
+- Updated dependencies [26c21f1]
+- Updated dependencies [389126a]
+  - @kite-01/sdk@3.0.0
+
 ## 0.1.1
 
 ### Patch Changes
