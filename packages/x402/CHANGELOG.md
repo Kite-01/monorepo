@@ -1,5 +1,11 @@
 # @kite-01/x402
 
+## 0.4.0
+
+### Minor Changes
+
+- 694d708: `extensions` option, sent as the 402's `extensions`.
+
 ## 0.3.0
 
 ### Minor Changes
