@@ -61,6 +61,7 @@ describe("x402", () => {
         sourceTokenAddress: "ugnot",
         currency: "USD",
         price: "0.05",
+        channel: "x402",
         meta: {
           x402: {
             price: "0.05",

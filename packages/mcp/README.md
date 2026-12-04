@@ -67,7 +67,7 @@ Data you can attach to a conversation from your client's menu, as JSON, without 
 | `kite://app`                | The app the key belongs to                       |
 | `kite://chains`             | Chains the server takes payments on, with tokens |
 | `kite://payment-links/{id}` | A payment link; the latest are listed by title   |
-| `kite://transfers/{id}`     | A transfer, with its quote, timeline and payout  |
+| `kite://transfers/{id}`     | A transfer, with its quote and timeline          |
 
 Payment links and transfers the key can't see are left out of the list.
 

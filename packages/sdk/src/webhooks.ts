@@ -1,11 +1,65 @@
 import { encoder, fromHex } from "./encoding";
 
+/** The states a chain moves through, announced as Chain events. */
+export type ChainStatus = "Live" | "Deactivated" | "Deleted";
+
+/** The data of a Chain event. */
+export type ChainEventData = {
+  chainId: string;
+  caip2Id: string;
+  name: string;
+  testnet: boolean;
+  beta: boolean;
+  settlementToken: {
+    id: string;
+    address: string;
+    symbol: string;
+    decimals: number;
+  } | null;
+  /** Whether Kite allows x402 on the chain at all. */
+  x402: boolean;
+  /** Whether payments on the chain can be paid out through CCTP. */
+  CCTPPayout: boolean;
+  /** Why, when there's more to say, e.g. a deploy dropped the chain. */
+  reason?: string;
+};
+
+/** The states a CCTP payout moves through, announced as Payout events. */
+export type PayoutStatus =
+  "Pending" | "Burned" | "Attested" | "Delivered" | "Fallback" | "Failed";
+
+/** The data of a Payout event. */
+export type PayoutEventData = {
+  transferId: string;
+  status: PayoutStatus;
+  destinationChainId: string;
+  destinationCaip2Id: string;
+  recipient: string;
+  amount: string | null;
+  maxFee: string;
+  burnHash: string | null;
+  burnExplorerUrl: string | null;
+  destinationHash: string | null;
+  destinationExplorerUrl: string | null;
+  attested: boolean;
+  attempts: number;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type WebhookEvent = {
   /** The delivery id; the same event retried keeps its eventId. */
   id: string;
   eventId: string;
   webhookId: string;
-  category: "Transfer" | "Deposit" | "Recovery" | "ExcessRefund";
+  /**
+   * Chain is a system category: it reaches only system webhooks, which the
+   * root key manages and which belong to no app. Its data is ChainEventData.
+   * Payout events carry PayoutEventData.
+   */
+  category:
+    "Transfer" | "Deposit" | "Recovery" | "ExcessRefund" | "Chain" | "Payout";
   previous: { status: string | null };
   current: { status: string };
   /**
