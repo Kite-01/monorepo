@@ -1,5 +1,17 @@
 # @kite-01/x402
 
+## 0.3.0
+
+### Minor Changes
+
+- 389126a: Offers are opened from x402 quotes (`channel: "x402"`), which Kite now requires at `/x402/pay`. This needs a Kite server with quote channels; an older server may reject the `channel` field. When Kite refuses x402 for the app or a chain, its reason ("x402 isn't enabled for this app", "This app doesn't accept x402 on Base") reaches the warning and the 402 challenge.
+
+### Patch Changes
+
+- Updated dependencies [26c21f1]
+- Updated dependencies [389126a]
+  - @kite-01/sdk@3.0.0
+
 ## 0.2.0
 
 ### Minor Changes

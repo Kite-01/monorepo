@@ -1,5 +1,15 @@
 # @kite-01/sdk
 
+## 3.0.0
+
+### Major Changes
+
+- 389126a: The client covers quote channels (`checkout` or `x402`), the x402 switches on apps, chains and app chains, and system webhooks. Payouts through NEAR Intents are gone: `apps` lose `payoutAsset` and `payoutAddress`, transfers lose `payout`, and `tokens.listPayouts` is removed. `WebhookEvent` takes the `Chain` category, sent only to system webhooks (root key, no app), with `ChainEventData` and `ChainStatus` (`Live`, `Deactivated`, `Deleted`) for its payload.
+
+### Minor Changes
+
+- 26c21f1: CCTP payouts: apps take `payoutChainId` and `payoutAddress`; transfers carry `settlement`, `settlementReason` and `payout`, whose `attested` says whether Circle attested the burn; chains report `CCTPPayout`; `transfers.retryPayout` (root key) retries a failed payout. `WebhookEvent` takes the `Payout` category, with `PayoutEventData` and `PayoutStatus`, and `ChainEventData` gains `CCTPPayout`. `overview.gas` (root key) reports the operator's gas on each chain, flagging those too low to keep settling.
+
 ## 2.5.0
 
 ### Minor Changes
