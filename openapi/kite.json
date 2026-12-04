@@ -156,7 +156,7 @@
           "address",
           "x402Allowed",
           "x402Enabled",
-          "cctpPayout",
+          "CCTPPayout",
           "createdAt",
           "updatedAt"
         ],
@@ -177,7 +177,7 @@
           "x402Enabled": {
             "type": "boolean"
           },
-          "cctpPayout": {
+          "CCTPPayout": {
             "type": "boolean"
           },
           "createdAt": {
@@ -483,7 +483,7 @@
           "config",
           "status",
           "cctp",
-          "cctpPayout",
+          "CCTPPayout",
           "noPayoutReason"
         ],
         "properties": {
@@ -560,7 +560,7 @@
               }
             }
           },
-          "cctpPayout": {
+          "CCTPPayout": {
             "type": "boolean"
           },
           "noPayoutReason": {
@@ -594,7 +594,7 @@
           "icon",
           "settlementToken",
           "usdPeggedToken",
-          "cctpPayout"
+          "CCTPPayout"
         ],
         "properties": {
           "id": {
@@ -616,7 +616,7 @@
           "usdPeggedToken": {
             "$ref": "#/components/schemas/Token"
           },
-          "cctpPayout": {
+          "CCTPPayout": {
             "type": "boolean"
           }
         }
@@ -650,7 +650,7 @@
           "beta",
           "nativeCurrency",
           "confirmations",
-          "cctpPayout",
+          "CCTPPayout",
           "cctpDomain"
         ],
         "properties": {
@@ -714,8 +714,7 @@
           "confirmations": {
             "type": "integer"
           },
-          "cctpPayout": {
-            "description": "Whether Kite can pay out from the chain through CCTP",
+          "CCTPPayout": {
             "type": "boolean"
           },
           "cctpDomain": {
@@ -5721,6 +5720,61 @@
           }
         }
       },
+      "OperatorGas": {
+        "additionalProperties": false,
+        "$id": "#/components/schemas/OperatorGas",
+        "type": "object",
+        "required": [
+          "chainId",
+          "caip2Id",
+          "address",
+          "balance",
+          "symbol",
+          "decimals",
+          "sponsored",
+          "low"
+        ],
+        "properties": {
+          "chainId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "caip2Id": {
+            "type": "string"
+          },
+          "address": {
+            "minLength": 2,
+            "maxLength": 256,
+            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
+            "type": "string"
+          },
+          "balance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer"
+          },
+          "sponsored": {
+            "type": "boolean"
+          },
+          "low": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OperatorGasList": {
+        "$id": "#/components/schemas/OperatorGasList",
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OperatorGas"
+        }
+      },
       "Stats": {
         "additionalProperties": false,
         "$id": "#/components/schemas/Stats",
@@ -6600,7 +6654,6 @@
                     ]
                   },
                   "payoutChainId": {
-                    "description": "The chain payments are paid out to through CCTP. Set with payoutAddress; null on both removes the payout",
                     "format": "uuid",
                     "type": [
                       "string",
@@ -6705,7 +6758,6 @@
                     ]
                   },
                   "payoutChainId": {
-                    "description": "The chain payments are paid out to through CCTP. Set with payoutAddress; null on both removes the payout",
                     "format": "uuid",
                     "type": [
                       "string",
@@ -7687,7 +7739,6 @@
                     ]
                   },
                   "x402Enabled": {
-                    "description": "Whether Kite allows x402 on this chain at all. Off for a new config; left as it is when omitted. Turn it on only on chains cheap enough to carry the gas.",
                     "type": "boolean"
                   }
                 }
@@ -9223,6 +9274,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/overview/gas": {
+      "get": {
+        "operationId": "overview.gas",
+        "security": [
+          {
+            "rootKey": []
+          }
+        ],
+        "tags": [
+          "Overview"
+        ],
+        "summary": "The operator's gas on each chain",
+        "description": "`low` is true when the operator pays its own gas on a chain (no gas sponsor, or not EVM) and has too little left for a few more settlements.",
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorGasList"
                 }
               }
             }

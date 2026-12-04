@@ -19,7 +19,7 @@ export type ChainEventData = {
   /** Whether Kite allows x402 on the chain at all. */
   x402: boolean;
   /** Whether payments on the chain can be paid out through CCTP. */
-  cctpPayout: boolean;
+  CCTPPayout: boolean;
   /** Why, when there's more to say, e.g. a deploy dropped the chain. */
   reason?: string;
 };
