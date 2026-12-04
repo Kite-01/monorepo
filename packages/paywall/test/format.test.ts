@@ -51,11 +51,12 @@ describe("format", () => {
     ).toBe("Base");
   });
 
-  it("pays on EVM, Stellar and Gno, not NEAR", () => {
+  it("pays on EVM, Stellar, Gno and NEAR", () => {
     expect(familyOf(base.network)).toBe("eip155");
     expect(familyOf(stellar.network)).toBe("stellar");
     expect(familyOf(gno.network)).toBe("gno");
-    expect(canPay(near.network)).toBe(false);
+    expect(familyOf(near.network)).toBe("near");
+    expect(canPay("solana:mainnet")).toBe(false);
     expect(canPay("toString:x")).toBe(false);
   });
 });
