@@ -1860,6 +1860,7 @@
           "x402Payer",
           "x402AuthorizationNonce",
           "x402AuthorizationHash",
+          "settlementCallId",
           "x402SettlementCallId",
           "x402BlockchainHash",
           "x402LeaseExpiresAt",
@@ -2549,6 +2550,12 @@
               "null"
             ]
           },
+          "settlementCallId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "x402SettlementCallId": {
             "type": [
               "string",
@@ -2750,6 +2757,7 @@
           "x402Payer",
           "x402AuthorizationNonce",
           "x402AuthorizationHash",
+          "settlementCallId",
           "x402SettlementCallId",
           "x402BlockchainHash",
           "x402LeaseExpiresAt",
@@ -3442,6 +3450,12 @@
               "null"
             ]
           },
+          "settlementCallId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "x402SettlementCallId": {
             "type": [
               "string",
@@ -3521,6 +3535,7 @@
           "x402Payer",
           "x402AuthorizationNonce",
           "x402AuthorizationHash",
+          "settlementCallId",
           "x402SettlementCallId",
           "x402BlockchainHash",
           "x402LeaseExpiresAt",
@@ -4214,6 +4229,12 @@
               "null"
             ]
           },
+          "settlementCallId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "x402SettlementCallId": {
             "type": [
               "string",
@@ -4345,6 +4366,7 @@
           "x402Payer",
           "x402AuthorizationNonce",
           "x402AuthorizationHash",
+          "settlementCallId",
           "x402SettlementCallId",
           "x402BlockchainHash",
           "x402LeaseExpiresAt",
@@ -5030,6 +5052,12 @@
             ]
           },
           "x402AuthorizationHash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settlementCallId": {
             "type": [
               "string",
               "null"
