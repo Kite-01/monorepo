@@ -33,6 +33,8 @@ export type X402Options = {
   currency: string;
   /** What the route sells, such as "Today's article". It's the 402's `resource.description`. */
   description?: string;
+  /** Sent as the 402's `extensions`, such as `bazaar` discovery info. */
+  extensions?: Record<string, unknown>;
   /** Lets a request through without paying. */
   free?: (request: Request) => boolean;
   /** Defaults to an in-memory set. */
@@ -288,6 +290,7 @@ export const x402 = (options: X402Options) => {
           ? [result.value as PaymentRequirements]
           : [],
       ),
+      ...(options.extensions ? { extensions: options.extensions } : {}),
     };
 
     if (!required.accepts.length) {
