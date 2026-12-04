@@ -67,6 +67,7 @@
   },
   "devDependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@fastnear/wallet": "2.5.0",
     "@fontsource-variable/bricolage-grotesque": "5.3.0",
     "@fontsource-variable/dm-sans": "5.3.0",
     "@rainbow-me/rainbowkit": "2.2.11",

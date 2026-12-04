@@ -39,11 +39,12 @@ A request is from a browser when it accepts `text/html` and its user agent says 
 
 The payer picks from the chains in `accepts` that a browser wallet can pay on:
 
-| Networks    | Wallets                                                                                                                                           | Signs                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `eip155:*`  | [RainbowKit](https://rainbowkit.com), as Kite's checkout sets it up: installed wallets (MetaMask, Rabby…), any browser wallet and Coinbase Wallet | An EIP-3009 `transferWithAuthorization` |
-| `stellar:*` | [Stellar Wallets Kit](https://stellarwalletskit.dev): Freighter, xBull, Hana, Albedo and more                                                     | A Soroban auth entry; Kite pays the fee |
-| `gno:*`     | [Adena](https://www.adena.app)                                                                                                                    | A bank send of `ugnot`, not broadcast   |
+| Networks    | Wallets                                                                                                                                           | Signs                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `eip155:*`  | [RainbowKit](https://rainbowkit.com), as Kite's checkout sets it up: installed wallets (MetaMask, Rabby…), any browser wallet and Coinbase Wallet | An EIP-3009 `transferWithAuthorization`      |
+| `stellar:*` | [Stellar Wallets Kit](https://stellarwalletskit.dev): Freighter, xBull, Hana, Albedo and more                                                     | A Soroban auth entry; Kite pays the fee      |
+| `gno:*`     | [Adena](https://www.adena.app)                                                                                                                    | A bank send of `ugnot`, not broadcast        |
+| `near:*`    | [near-connect](https://github.com/fastnear/near-connect), offering only wallets that sign delegate actions, such as Meteor                        | A delegated `ft_transfer`; Kite pays the gas |
 
 Every chain of a supported kind works without changes to this package. Each kind of chain is a separate chunk of the page's script, loaded when the payer picks one of its chains.
 
@@ -56,11 +57,12 @@ import {
   evmWallet,
   stellarWallet,
   gnoWallet,
+  nearWallet,
   submit,
 } from "@kite-01/paywall/wallets";
 
 const wallet = evmWallet({ name: "MetaMask", address, provider, chains }); // viem chains it may pay on
-// or stellarWallet({ name, address, signAuthEntry }), or gnoWallet({ adena, address })
+// or stellarWallet({ name, address, signAuthEntry }), gnoWallet({ adena, address }) or nearWallet({ name, address, signer })
 
 const requirements = paymentRequired.accepts[0];
 const balance = await wallet.balance(requirements); // base units, or null
@@ -89,7 +91,7 @@ Otherwise there's nothing to set.
 
 ## Content Security Policy
 
-The page has one inline JSON `<script>` (not executed) and an inline `<style>`, and loads its module, fonts and RainbowKit's stylesheet from `scriptUrl`'s folder. Allow that origin in `script-src`, `style-src` and `font-src`, `'unsafe-inline'` in `style-src`, wallet and chain icons in `img-src`, and the public RPCs above and your own origin in `connect-src`.
+The page has one inline JSON `<script>` (not executed) and an inline `<style>`, and loads its module, fonts and RainbowKit's stylesheet from `scriptUrl`'s folder. Allow that origin in `script-src`, `style-src` and `font-src`, `'unsafe-inline'` in `style-src`, wallet and chain icons in `img-src`, and the public RPCs above and your own origin in `connect-src`. For NEAR, near-connect also loads its wallet list from `raw.githubusercontent.com` and opens the chosen wallet in a frame.
 
 ## License
 

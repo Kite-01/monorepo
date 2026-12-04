@@ -7,6 +7,7 @@ const families: Record<string, Loader> = {
   eip155: () => import("./evm").then((module) => module.evm),
   stellar: () => import("./stellar").then((module) => module.stellar),
   gno: () => import("./gno").then((module) => module.gno),
+  near: () => import("./near").then((module) => module.near),
 };
 
 /** The family that pays on a CAIP-2 network, by namespace: `eip155` for `eip155:8453`. */
@@ -20,6 +21,7 @@ export const familyNames: Record<string, string> = {
   eip155: "EVM",
   stellar: "Stellar",
   gno: "Gno.land",
+  near: "NEAR",
 };
 
 export const canPay = (network: string) => familyOf(network) !== null;

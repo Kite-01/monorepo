@@ -83,6 +83,12 @@ export const networkDisplay = (
     };
   }
 
+  if (namespace === "near") {
+    return {
+      name: reference === "mainnet" ? "NEAR" : `NEAR ${titleCase(reference)}`,
+    };
+  }
+
   if (namespace === "gno") {
     return { name: `Gno.land ${reference}` };
   }
