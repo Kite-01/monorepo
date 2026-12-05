@@ -5185,7 +5185,10 @@
                 "Recovery",
                 "ExcessRefund",
                 "Chain",
-                "Payout"
+                "Payout",
+                "App",
+                "PriceFeed",
+                "Fee"
               ]
             }
           },
@@ -5293,7 +5296,10 @@
                 "Recovery",
                 "ExcessRefund",
                 "Chain",
-                "Payout"
+                "Payout",
+                "App",
+                "PriceFeed",
+                "Fee"
               ]
             }
           },
@@ -5489,7 +5495,10 @@
               "Recovery",
               "ExcessRefund",
               "Chain",
-              "Payout"
+              "Payout",
+              "App",
+              "PriceFeed",
+              "Fee"
             ]
           },
           "previousCategoryStatus": {
@@ -9431,7 +9440,10 @@
                 "Recovery",
                 "ExcessRefund",
                 "Chain",
-                "Payout"
+                "Payout",
+                "App",
+                "PriceFeed",
+                "Fee"
               ]
             }
           },
@@ -10858,7 +10870,10 @@
                         "Recovery",
                         "ExcessRefund",
                         "Chain",
-                        "Payout"
+                        "Payout",
+                        "App",
+                        "PriceFeed",
+                        "Fee"
                       ]
                     }
                   },
@@ -11123,7 +11138,10 @@
                         "Recovery",
                         "ExcessRefund",
                         "Chain",
-                        "Payout"
+                        "Payout",
+                        "App",
+                        "PriceFeed",
+                        "Fee"
                       ]
                     }
                   },
@@ -11248,7 +11266,10 @@
                         "Recovery",
                         "ExcessRefund",
                         "Chain",
-                        "Payout"
+                        "Payout",
+                        "App",
+                        "PriceFeed",
+                        "Fee"
                       ]
                     }
                   },

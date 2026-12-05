@@ -4,8 +4,10 @@ export {
   verifyWebhook,
   WebhookVerificationError,
   type WebhookEvent,
+  type AppEventData,
   type ChainEventData,
   type ChainStatus,
+  type RecordStatus,
   type PayoutEventData,
   type PayoutStatus,
 } from "./webhooks";

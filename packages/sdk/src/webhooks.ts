@@ -48,18 +48,33 @@ export type PayoutEventData = {
   updatedAt: string;
 };
 
+/** The statuses of App, PriceFeed and Fee events. */
+export type RecordStatus = "Created" | "Updated" | "Deleted";
+
+/** The data of an App event. */
+export type AppEventData = { appId: string; name: string };
+
 export type WebhookEvent = {
   /** The delivery id; the same event retried keeps its eventId. */
   id: string;
   eventId: string;
   webhookId: string;
   /**
-   * Chain is a system category: it reaches only system webhooks, which the
-   * root key manages and which belong to no app. Its data is ChainEventData.
+   * Chain, App, PriceFeed and Fee are system categories: they reach only
+   * system webhooks, which the root key manages and which belong to no app.
+   * Chain carries ChainEventData, App AppEventData, PriceFeed and Fee the row.
    * Payout events carry PayoutEventData.
    */
   category:
-    "Transfer" | "Deposit" | "Recovery" | "ExcessRefund" | "Chain" | "Payout";
+    | "Transfer"
+    | "Deposit"
+    | "Recovery"
+    | "ExcessRefund"
+    | "Chain"
+    | "Payout"
+    | "App"
+    | "PriceFeed"
+    | "Fee";
   previous: { status: string | null };
   current: { status: string };
   /**
