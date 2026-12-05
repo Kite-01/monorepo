@@ -1,5 +1,11 @@
 # @kite-01/sdk
 
+## 3.1.0
+
+### Minor Changes
+
+- 3939ed0: `App`, `PriceFeed` and `Fee` system webhook categories, with `AppEventData` and `RecordStatus`.
+
 ## 3.0.0
 
 ### Major Changes
