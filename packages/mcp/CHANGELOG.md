@@ -1,5 +1,16 @@
 # @kite-01/mcp
 
+## 0.3.0
+
+### Minor Changes
+
+- 3939ed0: `App`, `PriceFeed` and `Fee` system webhook categories, with `AppEventData` and `RecordStatus`.
+
+### Patch Changes
+
+- Updated dependencies [3939ed0]
+  - @kite-01/sdk@3.1.0
+
 ## 0.2.0
 
 ### Minor Changes
