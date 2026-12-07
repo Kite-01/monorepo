@@ -41,10 +41,8 @@
           "privacyPolicyUrl",
           "x402Enabled",
           "x402Chains",
-          "nearIntentsAvailable",
           "payoutChainId",
           "payoutAddress",
-          "nearIntentsChainId",
           "deletedAt",
           "createdAt",
           "updatedAt"
@@ -91,9 +89,6 @@
               "type": "string"
             }
           },
-          "nearIntentsAvailable": {
-            "type": "boolean"
-          },
           "payoutChainId": {
             "format": "uuid",
             "type": [
@@ -102,13 +97,6 @@
             ]
           },
           "payoutAddress": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "nearIntentsChainId": {
-            "format": "uuid",
             "type": [
               "string",
               "null"
@@ -438,8 +426,7 @@
                 "Alchemy",
                 "QuickNode",
                 "Thirdweb",
-                "TrustWallet",
-                "NearIntents"
+                "TrustWallet"
               ]
             }
           },
@@ -451,8 +438,7 @@
                 "Alchemy",
                 "QuickNode",
                 "Thirdweb",
-                "TrustWallet",
-                "NearIntents"
+                "TrustWallet"
               ]
             }
           },
@@ -5649,16 +5635,14 @@
               "Alchemy",
               "QuickNode",
               "Thirdweb",
-              "TrustWallet",
-              "NearIntents"
+              "TrustWallet"
             ]
           },
           "action": {
             "type": "string",
             "enum": [
               "GasSponsor",
-              "OnchainNotifier",
-              "Payout"
+              "OnchainNotifier"
             ]
           },
           "configured": {
@@ -5687,8 +5671,7 @@
                     "QuickNodeEvmContractEvents_ContractsListName",
                     "QuickNodeEvmContractEvents_EventHashesListName",
                     "QuickNodeWebhookSecurityToken",
-                    "ThirdwebSecretKey",
-                    "NearIntentsApiKey"
+                    "ThirdwebSecretKey"
                   ]
                 },
                 "type": {
@@ -6230,7 +6213,7 @@
           }
         }
       },
-      "X402DiscoveryResources": {
+      "x402DiscoveryResources": {
         "additionalProperties": false,
         "type": "object",
         "required": [
@@ -6372,30 +6355,18 @@
             }
           }
         },
-        "$id": "#/components/schemas/X402DiscoveryResources"
+        "$id": "#/components/schemas/x402DiscoveryResources"
       },
       "Checkout": {
         "additionalProperties": false,
         "$id": "#/components/schemas/Checkout",
         "type": "object",
         "required": [
-          "nearIntents",
-          "nearIntentsChainId",
           "paymentLink",
           "app",
           "chains"
         ],
         "properties": {
-          "nearIntents": {
-            "type": "boolean"
-          },
-          "nearIntentsChainId": {
-            "format": "uuid",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "paymentLink": {
             "additionalProperties": false,
             "type": "object",
@@ -6689,76 +6660,6 @@
           }
         }
       },
-      "NearIntentsToken": {
-        "additionalProperties": false,
-        "$id": "#/components/schemas/NearIntentsToken",
-        "type": "object",
-        "required": [
-          "assetId",
-          "blockchain",
-          "symbol",
-          "decimals",
-          "contractAddress"
-        ],
-        "properties": {
-          "assetId": {
-            "type": "string"
-          },
-          "blockchain": {
-            "type": "string"
-          },
-          "symbol": {
-            "type": "string"
-          },
-          "decimals": {
-            "type": "integer"
-          },
-          "contractAddress": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "NearIntentsTokenList": {
-        "$id": "#/components/schemas/NearIntentsTokenList",
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/NearIntentsToken"
-        }
-      },
-      "CheckoutIntents": {
-        "additionalProperties": false,
-        "$id": "#/components/schemas/CheckoutIntents",
-        "type": "object",
-        "required": [
-          "transferId",
-          "depositAddress",
-          "amountIn",
-          "amountInFormatted",
-          "deadline"
-        ],
-        "properties": {
-          "transferId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "depositAddress": {
-            "type": "string"
-          },
-          "amountIn": {
-            "type": "string"
-          },
-          "amountInFormatted": {
-            "type": "string"
-          },
-          "deadline": {
-            "format": "date-time",
-            "type": "string"
-          }
-        }
-      },
       "CheckoutTransfer": {
         "additionalProperties": false,
         "$id": "#/components/schemas/CheckoutTransfer",
@@ -6980,13 +6881,6 @@
                       "string",
                       "null"
                     ]
-                  },
-                  "nearIntentsChainId": {
-                    "format": "uuid",
-                    "type": [
-                      "string",
-                      "null"
-                    ]
                   }
                 }
               }
@@ -7087,13 +6981,6 @@
                     "minLength": 2,
                     "maxLength": 256,
                     "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "nearIntentsChainId": {
-                    "format": "uuid",
                     "type": [
                       "string",
                       "null"
@@ -8039,8 +7926,7 @@
                         "Alchemy",
                         "QuickNode",
                         "Thirdweb",
-                        "TrustWallet",
-                        "NearIntents"
+                        "TrustWallet"
                       ]
                     }
                   },
@@ -8053,8 +7939,7 @@
                         "Alchemy",
                         "QuickNode",
                         "Thirdweb",
-                        "TrustWallet",
-                        "NearIntents"
+                        "TrustWallet"
                       ]
                     }
                   },
@@ -8336,99 +8221,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Checkout"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/checkout/{id}/intents/tokens": {
-      "get": {
-        "operationId": "checkout.intentsTokens",
-        "security": [],
-        "tags": [
-          "Checkout"
-        ],
-        "summary": "List tokens supported for NEAR Intents checkout",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Response for status 200",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NearIntentsTokenList"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/checkout/{id}/intents": {
-      "post": {
-        "operationId": "checkout.createIntentsTransfer",
-        "security": [],
-        "tags": [
-          "Checkout"
-        ],
-        "summary": "Open a Kite transfer funded through NEAR Intents",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "type": "object",
-                "required": [
-                  "originAsset",
-                  "refundTo"
-                ],
-                "properties": {
-                  "originAsset": {
-                    "minLength": 1,
-                    "maxLength": 300,
-                    "type": "string"
-                  },
-                  "refundTo": {
-                    "minLength": 1,
-                    "maxLength": 500,
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Response for status 201",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutIntents"
                 }
               }
             }
@@ -9584,8 +9376,7 @@
                     "QuickNodeEvmContractEvents_ContractsListName",
                     "QuickNodeEvmContractEvents_EventHashesListName",
                     "QuickNodeWebhookSecurityToken",
-                    "ThirdwebSecretKey",
-                    "NearIntentsApiKey"
+                    "ThirdwebSecretKey"
                   ]
                 },
                 {
@@ -12016,7 +11807,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/X402DiscoveryResources"
+                  "$ref": "#/components/schemas/x402DiscoveryResources"
                 }
               }
             }
