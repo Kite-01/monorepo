@@ -282,6 +282,22 @@ describe("paywall page", () => {
     expect(pay().disabled).toBe(false);
   });
 
+  it("labels an unreadable balance as unavailable", async () => {
+    vi.mocked(wallet.balance).mockResolvedValueOnce(null);
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+    });
+    click(root, "Base Sepolia");
+    await settle();
+
+    expect(root.querySelectorAll(".row")[2]!.textContent).toBe(
+      "BalanceUnavailable",
+    );
+  });
+
   it("shows the wallet's icon, and keeps Back while paying, disabled", async () => {
     connect.mockResolvedValueOnce({
       ...wallet,

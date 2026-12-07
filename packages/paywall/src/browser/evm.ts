@@ -5,10 +5,10 @@ import type { Family } from "./wallet";
 // RainbowKit, set up as on Kite's checkout, picks and connects the wallet
 export const evm: Family = {
   connect: async (requirements, context) => {
-    const name = context.config.networks?.[requirements.network]?.name;
+    const network = context.config.networks?.[requirements.network];
     const [{ connectWithRainbowKit }, chain] = await Promise.all([
       import("./rainbow"),
-      chainFor(requirements.network, name),
+      chainFor(requirements.network, network?.name, network?.rpcUrls),
     ]);
 
     const connected = await connectWithRainbowKit({

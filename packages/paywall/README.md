@@ -48,6 +48,8 @@ The payer picks from the chains in `accepts` that a browser wallet can pay on:
 
 Every chain of a supported kind works without changes to this package. Each kind of chain is a separate chunk of the page's script, loaded when the payer picks one of its chains.
 
+For EVM token balances, the paywall uses the network's configured `rpcUrls` in order. If none are configured, it uses viem's public RPC for that chain.
+
 ## Paying from your own page
 
 `@kite-01/paywall/wallets` is what the paywall pays with, without its page: for a checkout of your own, such as Kite's. Connect the wallet however your page does, wrap it, and send the payment with `submit`:
@@ -91,7 +93,7 @@ Otherwise there's nothing to set.
 
 ## Content Security Policy
 
-The page has one inline JSON `<script>` (not executed) and an inline `<style>`, and loads its module, fonts and RainbowKit's stylesheet from `scriptUrl`'s folder. Allow that origin in `script-src`, `style-src` and `font-src`, `'unsafe-inline'` in `style-src`, wallet and chain icons in `img-src`, and the public RPCs above and your own origin in `connect-src`. For NEAR, near-connect also loads its wallet list from `raw.githubusercontent.com` and opens the chosen wallet in a frame.
+The page has one inline JSON `<script>` (not executed) and an inline `<style>`, and loads its module, fonts and RainbowKit's stylesheet from `scriptUrl`'s folder. Allow that origin in `script-src`, `style-src` and `font-src`, `'unsafe-inline'` in `style-src`, wallet and chain icons in `img-src`, and the public RPCs in the network config and your own origin in `connect-src`. For NEAR, near-connect also loads its wallet list from `raw.githubusercontent.com` and opens the chosen wallet in a frame.
 
 ## License
 

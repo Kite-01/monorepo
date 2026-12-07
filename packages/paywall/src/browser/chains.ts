@@ -7,8 +7,12 @@ const known = async (id: number) => {
   return (Object.values(chains) as Chain[]).find((chain) => chain?.id === id);
 };
 
-/** The chain as wallets and wagmi need it, with viem's public RPC. */
-export const chainFor = async (network: string, name?: string) => {
+/** The chain as wallets and wagmi need it, with a public RPC. */
+export const chainFor = async (
+  network: string,
+  name?: string,
+  rpcUrls?: string[],
+) => {
   const id = chainIdOf(network);
   const chain = await known(id);
 
@@ -21,6 +25,10 @@ export const chainFor = async (network: string, name?: string) => {
       symbol: "ETH",
       decimals: 18,
     },
-    rpcUrls: { default: { http: chain?.rpcUrls.default.http ?? [] } },
+    rpcUrls: {
+      default: {
+        http: rpcUrls?.length ? rpcUrls : (chain?.rpcUrls.default.http ?? []),
+      },
+    },
   });
 };

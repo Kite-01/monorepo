@@ -5,6 +5,7 @@ import {
   createWalletClient,
   custom,
   erc20Abi,
+  fallback,
   http,
   numberToHex,
   type Chain,
@@ -143,7 +144,9 @@ export const evmWallet = (options: {
       try {
         return await createPublicClient({
           chain,
-          transport: http(),
+          transport: fallback(
+            chain.rpcUrls.default.http.map((url) => http(url)),
+          ),
         }).readContract({
           address: requirements.asset as `0x${string}`,
           abi: erc20Abi,

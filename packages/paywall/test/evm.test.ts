@@ -68,6 +68,11 @@ describe("evm", () => {
       name: "eip155:4242424242",
       nativeCurrency: { symbol: "ETH" },
     });
+
+    const qday = await chainFor("eip155:44005", "Qday", [
+      "https://rpc-test.qday.info",
+    ]);
+    expect(qday.rpcUrls.default.http).toEqual(["https://rpc-test.qday.info"]);
   });
 
   it("switches chain and signs an EIP-3009 authorization for the requirements", async () => {
@@ -138,6 +143,38 @@ describe("evm", () => {
 
     rpc.mockRejectedValue(new Error("offline"));
     expect(await payer.balance(base)).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("falls back to the next configured RPC when reading a token balance", async () => {
+    const urls = ["https://arc-primary.test", "https://arc-fallback.test"];
+    const chain = await chainFor("eip155:5042002", "Arc Testnet", urls);
+    const wallet = fakeProvider();
+    const calls: string[] = [];
+    const rpc = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(String(url));
+      if (String(url) === `${urls[0]}/`)
+        return new Response("offline", { status: 503 });
+
+      const body = JSON.parse(String(init!.body));
+      return Response.json({
+        jsonrpc: "2.0",
+        id: body.id,
+        result: `0x${1_234_567n.toString(16).padStart(64, "0")}`,
+      });
+    });
+    vi.stubGlobal("fetch", rpc);
+
+    const payer = evmWallet({
+      ...connected(wallet.provider),
+      chains: [chain],
+    });
+
+    expect(await payer.balance({ ...base, network: "eip155:5042002" })).toBe(
+      1_234_567n,
+    );
+    expect(calls).toContain(`${urls[0]}/`);
+    expect(calls).toContain(`${urls[1]}/`);
     vi.unstubAllGlobals();
   });
 

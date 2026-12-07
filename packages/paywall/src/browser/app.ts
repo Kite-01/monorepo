@@ -341,7 +341,7 @@ export const mount = (options: AppOptions) => {
   const balanceText = (accepted: PaymentRequirements, wallet: Wallet) => {
     const balance = balances.get(wallet);
     if (balance === "loading") return markup(icons.loader, "spin");
-    if (balance === null || balance === undefined) return "—";
+    if (balance === null || balance === undefined) return "N/A";
 
     const { decimals, symbol } = networkDisplay(accepted.network, config);
     if (decimals === undefined) return balance.toString();

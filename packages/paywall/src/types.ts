@@ -7,6 +7,7 @@ export type NetworkDisplay = {
   /** The token `amount` is in, such as USDC. */
   symbol?: string;
   decimals?: number;
+  rpcUrls?: string[];
 };
 
 /**
