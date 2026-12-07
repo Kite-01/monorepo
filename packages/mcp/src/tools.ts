@@ -48,10 +48,7 @@ const structured = (data: object) => {
 
 const outputSchema = (operation: Operation) => {
   const response = generated[`z${pascal(operation.operationId)}Response`];
-  if (operation.operationId !== "paymentLinks.create") {
-    return response;
-  }
-
+  if (operation.operationId !== "paymentLinks.create") return response;
   return (response as z.ZodObject).extend({
     url: z.url(),
   });

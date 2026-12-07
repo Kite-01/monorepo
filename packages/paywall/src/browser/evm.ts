@@ -1,8 +1,7 @@
+import { type Family } from "./wallet";
 import { evmWallet } from "../wallets/evm";
 import { chainFor } from "./chains";
-import type { Family } from "./wallet";
 
-// RainbowKit, set up as on Kite's checkout, picks and connects the wallet
 export const evm: Family = {
   connect: async (requirements, context) => {
     const network = context.config.networks?.[requirements.network];

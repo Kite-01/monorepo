@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { getAddress, recoverTypedDataAddress } from "viem";
-import { chainFor } from "../src/browser/chains";
+import { describe, expect, it, vi } from "vitest";
 import { chainIdOf, evmWallet } from "../src/wallets/evm";
-import { baseSepolia } from "viem/chains";
 import { WalletError } from "../src/wallets/wallet";
+import { baseSepolia } from "viem/chains";
+import { chainFor } from "../src/browser/chains";
 import { base } from "./fixtures";
 
 const account = privateKeyToAccount(generatePrivateKey());
@@ -24,29 +24,38 @@ const fakeProvider = (options: { chainId?: number; reject?: string } = {}) => {
       switch (method) {
         case "eth_chainId":
           return `0x${chainId.toString(16)}`;
+
         case "wallet_switchEthereumChain":
           chainId = Number((params![0] as { chainId: string }).chainId);
           return null;
+
         case "eth_signTypedData_v4": {
           const typed = JSON.parse(params![1] as string);
           delete typed.types.EIP712Domain;
           return account.signTypedData(typed);
         }
+
         default:
           throw new Error(`unexpected ${method}`);
       }
     },
   );
 
-  return { provider: { request } as never, calls, chainId: () => chainId };
+  return {
+    provider: { request } as never,
+    calls,
+    chainId: () => chainId,
+  };
 };
 
-const connected = (provider: never) => ({
-  name: "MetaMask",
-  address: account.address,
-  provider,
-  chains: [baseSepolia],
-});
+const connected = (provider: never) => {
+  return {
+    name: "MetaMask",
+    address: account.address,
+    provider,
+    chains: [baseSepolia],
+  };
+};
 
 describe("evm", () => {
   it("reads the chain id from the network", () => {
@@ -59,14 +68,20 @@ describe("evm", () => {
     expect(known).toMatchObject({
       id: 84532,
       name: "Base Sepolia (Kite)",
-      rpcUrls: { default: { http: ["https://sepolia.base.org"] } },
+      rpcUrls: {
+        default: {
+          http: ["https://sepolia.base.org"],
+        },
+      },
     });
 
     const unknown = await chainFor("eip155:4242424242");
     expect(unknown).toMatchObject({
       id: 4242424242,
       name: "eip155:4242424242",
-      nativeCurrency: { symbol: "ETH" },
+      nativeCurrency: {
+        symbol: "ETH",
+      },
     });
 
     const qday = await chainFor("eip155:44005", "Qday", [
@@ -78,7 +93,6 @@ describe("evm", () => {
   it("switches chain and signs an EIP-3009 authorization for the requirements", async () => {
     const wallet = fakeProvider();
     const payer = evmWallet(connected(wallet.provider));
-
     const payload = (await payer.pay(base)) as {
       signature: `0x${string}`;
       authorization: Record<string, string>;
@@ -117,6 +131,7 @@ describe("evm", () => {
       } as never,
       signature: payload.signature,
     });
+
     expect(signer).toBe(account.address);
   });
 
@@ -125,12 +140,14 @@ describe("evm", () => {
     const rpc = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init!.body));
       expect(body.method).toBe("eth_call");
+
       return Response.json({
         jsonrpc: "2.0",
         id: body.id,
         result: `0x${1_234_567n.toString(16).padStart(64, "0")}`,
       });
     });
+
     vi.stubGlobal("fetch", rpc);
 
     const payer = evmWallet(connected(wallet.provider));
@@ -153,8 +170,11 @@ describe("evm", () => {
     const calls: string[] = [];
     const rpc = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
       calls.push(String(url));
-      if (String(url) === `${urls[0]}/`)
-        return new Response("offline", { status: 503 });
+      if (String(url) === `${urls[0]}/`) {
+        return new Response("offline", {
+          status: 503,
+        });
+      }
 
       const body = JSON.parse(String(init!.body));
       return Response.json({
@@ -163,6 +183,7 @@ describe("evm", () => {
         result: `0x${1_234_567n.toString(16).padStart(64, "0")}`,
       });
     });
+
     vi.stubGlobal("fetch", rpc);
 
     const payer = evmWallet({
@@ -200,6 +221,7 @@ describe("evm", () => {
       chainId: 84532,
       reject: "eth_signTypedData_v4",
     });
+
     await expect(
       evmWallet(connected(wallet.provider)).pay(base),
     ).rejects.toThrow("You declined the payment in your wallet");

@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest";
-import { canPay, familyOf } from "../src/browser/families";
 import {
   chainAmount,
   formatAmount,
@@ -8,6 +6,8 @@ import {
   networkDisplay,
 } from "../src/browser/format";
 import { base, gno, near, stellar } from "./fixtures";
+import { describe, expect, it } from "vitest";
+import { canPay, familyOf } from "../src/browser/families";
 
 describe("format", () => {
   it("formats base units", () => {

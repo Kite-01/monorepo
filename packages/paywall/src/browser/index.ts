@@ -10,6 +10,7 @@ const boot = () => {
   const { paymentRequired, config } = JSON.parse(
     source.textContent,
   ) as PaywallData;
+
   const root = document.createElement("div");
   document.body.replaceChildren(root);
 
@@ -18,7 +19,6 @@ const boot = () => {
     paymentRequired,
     config,
     url: location.href,
-    // the fonts sit next to this script, wherever it's served from
     assets: import.meta.url.replace(/[^/]*$/, ""),
   });
 };

@@ -7,7 +7,10 @@ export const base: PaymentRequirements = {
   amount: "10000",
   payTo: "0x1111111111111111111111111111111111111111",
   maxTimeoutSeconds: 300,
-  extra: { name: "USDC", version: "2" },
+  extra: {
+    name: "USDC",
+    version: "2",
+  },
 };
 
 export const stellar: PaymentRequirements = {
@@ -17,7 +20,9 @@ export const stellar: PaymentRequirements = {
   amount: "100000",
   payTo: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   maxTimeoutSeconds: 300,
-  extra: { areFeesSponsored: true },
+  extra: {
+    areFeesSponsored: true,
+  },
 };
 
 export const gno: PaymentRequirements = {
@@ -27,7 +32,9 @@ export const gno: PaymentRequirements = {
   amount: "250000",
   payTo: "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5",
   maxTimeoutSeconds: 300,
-  extra: { areFeesSponsored: false },
+  extra: {
+    areFeesSponsored: false,
+  },
 };
 
 export const near: PaymentRequirements = {
@@ -42,12 +49,14 @@ export const near: PaymentRequirements = {
 
 export const required = (
   accepts: PaymentRequirements[] = [base, stellar, gno, near],
-): PaymentRequired => ({
-  x402Version: 2,
-  resource: {
-    url: "https://blog.test/article",
-    description: "A short article",
-    mimeType: "text/html",
-  },
-  accepts,
-});
+): PaymentRequired => {
+  return {
+    x402Version: 2,
+    resource: {
+      url: "https://blog.test/article",
+      description: "A short article",
+      mimeType: "text/html",
+    },
+    accepts,
+  };
+};

@@ -1,5 +1,3 @@
-import type { PaymentRequirements } from "@x402/core/types";
-import { ExactEvmScheme } from "@x402/evm/exact/client";
 import {
   createPublicClient,
   createWalletClient,
@@ -11,16 +9,25 @@ import {
   type Chain,
   type EIP1193Provider,
 } from "viem";
+import { type PaymentRequirements } from "@x402/core/types";
 import { WalletError, type Wallet } from "./wallet";
+import { ExactEvmScheme } from "@x402/evm/exact/client";
 
 const UnrecognizedChain = 4902;
 const Rejected = 4001;
 
 const codeOf = (error: unknown) => {
   const code = (error as { code?: unknown })?.code;
-  // some wallets wrap the provider error
-  const inner = (error as { data?: { originalError?: { code?: unknown } } })
-    ?.data?.originalError?.code;
+  const inner = (
+    error as {
+      data?: {
+        originalError?: {
+          code?: unknown;
+        };
+      };
+    }
+  )?.data?.originalError?.code;
+
   return typeof code === "number" ? code : inner;
 };
 
@@ -33,7 +40,7 @@ export const chainIdOf = (network: string) => {
   return id;
 };
 
-const switchTo = async (provider: EIP1193Provider, chain: Chain) => {
+const switchChain = async (provider: EIP1193Provider, chain: Chain) => {
   const current = Number(await provider.request({ method: "eth_chainId" }));
   if (current === chain.id) {
     return;
@@ -42,7 +49,11 @@ const switchTo = async (provider: EIP1193Provider, chain: Chain) => {
   try {
     await provider.request({
       method: "wallet_switchEthereumChain",
-      params: [{ chainId: numberToHex(chain.id) }],
+      params: [
+        {
+          chainId: numberToHex(chain.id),
+        },
+      ],
     });
     return;
   } catch (error) {
@@ -78,16 +89,11 @@ const switchTo = async (provider: EIP1193Provider, chain: Chain) => {
   });
 };
 
-/**
- * Pays with a connected EIP-1193 wallet: an EIP-3009 authorization, after
- * switching the wallet to the requirements' chain.
- */
 export const evmWallet = (options: {
   name: string;
   icon?: string;
   address: `0x${string}`;
   provider: EIP1193Provider;
-  /** The chains it may pay on, as viem defines them: a wallet that lacks one is asked to add it. */
   chains: readonly Chain[];
 }): Wallet => {
   const { name, icon, address, provider, chains } = options;
@@ -99,9 +105,8 @@ export const evmWallet = (options: {
   const chainOf = (requirements: PaymentRequirements) => {
     const id = chainIdOf(requirements.network);
     const chain = chains.find((candidate) => candidate.id === id);
-    if (!chain) {
+    if (!chain)
       throw new WalletError(`This wallet can't pay on ${requirements.network}`);
-    }
 
     return chain;
   };
@@ -111,7 +116,7 @@ export const evmWallet = (options: {
     icon,
     address,
     pay: async (requirements) => {
-      await switchTo(provider, chainOf(requirements));
+      await switchChain(provider, chainOf(requirements));
 
       const scheme = new ExactEvmScheme({
         address,
@@ -134,7 +139,6 @@ export const evmWallet = (options: {
         throw error;
       }
     },
-    // read from the chain's public RPC, so the wallet needn't switch to show it
     balance: async (requirements) => {
       const chain = chainOf(requirements);
       if (!chain.rpcUrls.default.http.length) {
@@ -142,12 +146,14 @@ export const evmWallet = (options: {
       }
 
       try {
-        return await createPublicClient({
+        const client = createPublicClient({
           chain,
           transport: fallback(
             chain.rpcUrls.default.http.map((url) => http(url)),
           ),
-        }).readContract({
+        });
+
+        return await client.readContract({
           address: requirements.asset as `0x${string}`,
           abi: erc20Abi,
           functionName: "balanceOf",

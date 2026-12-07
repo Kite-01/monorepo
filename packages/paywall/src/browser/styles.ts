@@ -1,4 +1,3 @@
-// Kite's checkout (the server's /pay page) and usekite.tech, in plain CSS.
 export const styles = (assets: string) => `
 @font-face {
   font-family: "DM Sans";

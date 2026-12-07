@@ -1,6 +1,6 @@
+import { gnoWallet, paymentTx, ugnotOf, type Adena } from "../src/wallets/gno";
 import { describe, expect, it, vi } from "vitest";
 import { createGno } from "../src/browser/gno";
-import { gnoWallet, paymentTx, ugnotOf, type Adena } from "../src/wallets/gno";
 import { gno } from "./fixtures";
 
 const ok = <T>(data: T) => ({
@@ -19,7 +19,11 @@ const fakeAdena = (chainId = "test11") => {
   } satisfies Adena;
 };
 
-const context = { config: {}, assets: "/", site: "blog.test" };
+const context = {
+  config: {},
+  assets: "/",
+  site: "blog.test",
+};
 
 describe("gno", () => {
   it("signs a bank send of the amount to payTo, without broadcasting", async () => {
@@ -31,8 +35,13 @@ describe("gno", () => {
 
     expect(connected.address).toBe("g1payer");
     adena.GetAccount.mockResolvedValueOnce(
-      ok({ address: "g1payer", chainId: "test11", coins: "4200000ugnot" }),
+      ok({
+        address: "g1payer",
+        chainId: "test11",
+        coins: "4200000ugnot",
+      }),
     );
+
     expect(await connected.balance(gno)).toBe(4200000n);
     expect(await connected.pay(gno)).toEqual({ transaction: "c2lnbmVk" });
     expect(adena.SignTx).toHaveBeenCalledWith({
@@ -55,10 +64,17 @@ describe("gno", () => {
   it("switches Adena to the requirements' chain", async () => {
     const adena = fakeAdena("portal-loop");
     adena.GetAccount.mockResolvedValueOnce(
-      ok({ address: "g1payer", chainId: "portal-loop" }),
+      ok({
+        address: "g1payer",
+        chainId: "portal-loop",
+      }),
     );
+
     adena.GetAccount.mockResolvedValueOnce(
-      ok({ address: "g1payer", chainId: "test11" }),
+      ok({
+        address: "g1payer",
+        chainId: "test11",
+      }),
     );
 
     await createGno({ adena } as never).connect(gno, context);

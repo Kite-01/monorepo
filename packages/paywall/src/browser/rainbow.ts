@@ -4,11 +4,6 @@ import {
   lightTheme,
   useConnectModal,
 } from "@rainbow-me/rainbowkit";
-import { coinbaseWallet, injectedWallet } from "@rainbow-me/rainbowkit/wallets";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createElement, useEffect, useRef } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import type { Chain, EIP1193Provider } from "viem";
 import {
   WagmiProvider,
   createConfig,
@@ -16,9 +11,13 @@ import {
   type Config,
   type Connector,
 } from "wagmi";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement, useEffect, useRef } from "react";
+import { type Chain, type EIP1193Provider } from "viem";
+import { coinbaseWallet, injectedWallet } from "@rainbow-me/rainbowkit/wallets";
 import { getAccount, watchAccount } from "wagmi/actions";
+import { createRoot, type Root } from "react-dom/client";
 
-/** An EVM wallet RainbowKit connected. */
 export type Connected = {
   name: string;
   icon?: string;
@@ -26,9 +25,10 @@ export type Connected = {
   provider: EIP1193Provider;
 };
 
-type RainbowDetails = { iconUrl?: string | (() => Promise<string>) };
+type RainbowDetails = {
+  iconUrl?: string | (() => Promise<string>);
+};
 
-// an EIP-6963 wallet announces its icon; RainbowKit's own wallets carry theirs
 const iconOf = async (connector: Connector) => {
   if (connector.icon) {
     return connector.icon;
@@ -36,27 +36,37 @@ const iconOf = async (connector: Connector) => {
 
   const iconUrl = (connector as { rkDetails?: RainbowDetails }).rkDetails
     ?.iconUrl;
+
   return typeof iconUrl === "function"
     ? iconUrl().catch(() => undefined)
     : iconUrl;
 };
 
-// As Kite's checkout sets RainbowKit up: wallets that need no API key, since
-// WalletConnect would need a Reown project id.
 const theme = (() => {
-  const base = lightTheme({ accentColor: "#111111", borderRadius: "large" });
-  return { ...base, fonts: { body: "var(--sans)" } };
+  const base = lightTheme({
+    accentColor: "#111111",
+    borderRadius: "large",
+  });
+
+  return {
+    ...base,
+    fonts: {
+      body: "var(--sans)",
+    },
+  };
 })();
 
 const toConnected = async (
   connector: Connector,
   address: `0x${string}`,
-): Promise<Connected> => ({
-  name: connector.name,
-  icon: await iconOf(connector),
-  address,
-  provider: (await connector.getProvider()) as EIP1193Provider,
-});
+): Promise<Connected> => {
+  return {
+    name: connector.name,
+    icon: await iconOf(connector),
+    address,
+    provider: (await connector.getProvider()) as EIP1193Provider,
+  };
+};
 
 const Modal = ({ onClosed }: { onClosed: () => void }) => {
   const { openConnectModal, connectModalOpen } = useConnectModal();
@@ -88,7 +98,10 @@ let config: Config | null = null;
 let configured = "";
 
 const stylesheet = (href: string) => {
-  if (document.querySelector(`link[data-kite-paywall="rainbowkit"]`)) return;
+  if (document.querySelector(`link[data-kite-paywall="rainbowkit"]`)) {
+    return;
+  }
+
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = href;
@@ -98,7 +111,9 @@ const stylesheet = (href: string) => {
 
 const configFor = (chain: Chain, appName: string) => {
   const key = `${chain.id}:${appName}`;
-  if (config && configured === key) return config;
+  if (config && configured === key) {
+    return config;
+  }
 
   configured = key;
   config = createConfig({
@@ -107,13 +122,14 @@ const configFor = (chain: Chain, appName: string) => {
       [{ groupName: "Wallets", wallets: [injectedWallet, coinbaseWallet] }],
       { appName, projectId: "" },
     ),
-    transports: { [chain.id]: http() },
+    transports: {
+      [chain.id]: http(),
+    },
   });
 
   return config;
 };
 
-/** Opens RainbowKit's connect modal; null if the payer closes it without connecting. */
 export const connectWithRainbowKit = (options: {
   chain: Chain;
   appName: string;
@@ -130,10 +146,13 @@ export const connectWithRainbowKit = (options: {
   return new Promise((resolve) => {
     let settled = false;
     const finish = (value: Connected | null) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
+
       settled = true;
       stop();
-      // RainbowKit closes its modal itself; unmount once it has
+
       setTimeout(() => root?.render(null), 400);
       resolve(value);
     };
@@ -141,14 +160,13 @@ export const connectWithRainbowKit = (options: {
     const stop = watchAccount(wagmi, {
       onChange: (account) => {
         if (account.status === "connected" && account.connector) {
-          toConnected(account.connector, account.address).then(finish, () =>
-            finish(null),
-          );
+          toConnected(account.connector, account.address).then(finish, () => {
+            return finish(null);
+          });
         }
       },
     });
 
-    // a wallet that connected resolves first, through watchAccount
     const closed = () => setTimeout(() => finish(null), 300);
 
     if (!root) {
@@ -167,7 +185,10 @@ export const connectWithRainbowKit = (options: {
           children: createElement(RainbowKitProvider, {
             modalSize: "compact",
             theme,
-            children: createElement(Modal, { onClosed: closed, key: ++opens }),
+            children: createElement(Modal, {
+              onClosed: closed,
+              key: ++opens,
+            }),
           }),
         }),
       }),

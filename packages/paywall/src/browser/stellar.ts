@@ -1,13 +1,16 @@
-import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
-import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { stellarNetwork, stellarWallet } from "../wallets/stellar";
 import { WalletError, type Family } from "./wallet";
+import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
+import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 
 let initialized = false;
 
 const kit = (networkPassphrase: string) => {
   if (!initialized) {
-    StellarWalletsKit.init({ modules: defaultModules() });
+    StellarWalletsKit.init({
+      modules: defaultModules(),
+    });
+
     initialized = true;
   }
 
@@ -15,18 +18,18 @@ const kit = (networkPassphrase: string) => {
   return StellarWalletsKit;
 };
 
-// Stellar Wallets Kit picks and connects the wallet: Freighter, xBull, Hana…
 export const stellar: Family = {
   connect: async (requirements) => {
     const { passphrase } = stellarNetwork(requirements.network);
     const wallets = kit(passphrase);
 
     let address: string;
+
     try {
       ({ address } = await wallets.authModal());
     } catch (error) {
-      // the payer closed the modal
       if ((error as { code?: number }).code === -1) {
+        // the payer closed the modal
         return null;
       }
 

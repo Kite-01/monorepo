@@ -1,4 +1,4 @@
-import type { PaymentRequirements } from "@x402/core/types";
+import { type PaymentRequirements } from "@x402/core/types";
 import { WalletError, type Wallet } from "./wallet";
 
 type AdenaResponse<T = Record<string, unknown>> = {
@@ -8,27 +8,33 @@ type AdenaResponse<T = Record<string, unknown>> = {
   data: T;
 };
 
-type Message = { type: string; value: Record<string, unknown> };
+type Message = {
+  type: string;
+  value: Record<string, unknown>;
+};
 
-/** The parts of Adena's injected API (`window.adena`) that paying uses. */
 export type Adena = {
   AddEstablish: (name: string) => Promise<AdenaResponse>;
   GetAccount: () => Promise<
-    AdenaResponse<{ address: string; chainId: string; coins?: string }>
+    AdenaResponse<{
+      address: string;
+      chainId: string;
+      coins?: string;
+    }>
   >;
   SwitchNetwork: (chainId: string) => Promise<AdenaResponse>;
-  /** Signs without broadcasting: the facilitator broadcasts it. */
   SignTx: (tx: {
     messages: Message[];
     gasFee: number;
     gasWanted: number;
     memo?: string;
-  }) => Promise<AdenaResponse<{ encodedTransaction: string }>>;
+  }) => Promise<
+    AdenaResponse<{
+      encodedTransaction: string;
+    }>
+  >;
 };
 
-// what Kite's checkout pays a bank send with
-const GasFee = 100_000;
-const GasWanted = 10_000_000;
 const Denomination = "ugnot";
 
 export const ok = <T>(response: AdenaResponse<T>) => {
@@ -39,7 +45,6 @@ export const ok = <T>(response: AdenaResponse<T>) => {
   return response.data;
 };
 
-/** The ugnot in an account's coins, such as "1000ugnot" or "5foo,1000ugnot". */
 export const ugnotOf = (coins: string | undefined) => {
   for (const coin of (coins ?? "").split(",")) {
     const match = /^(\d+)ugnot$/.exec(coin.trim());
@@ -51,9 +56,10 @@ export const ugnotOf = (coins: string | undefined) => {
   return coins === undefined ? null : 0n;
 };
 
-export const gnoChainId = (network: string) => network.slice("gno:".length);
+export const gnoChainId = (network: string) => {
+  return network.slice("gno:".length);
+};
 
-/** The bank send that pays these requirements, as Adena signs it. */
 export const paymentTx = (from: string, requirements: PaymentRequirements) => {
   if (requirements.asset !== Denomination) {
     throw new WalletError(`x402 on Gno pays in ${Denomination} only`);
@@ -74,13 +80,12 @@ export const paymentTx = (from: string, requirements: PaymentRequirements) => {
         },
       },
     ],
-    gasFee: GasFee,
-    gasWanted: GasWanted,
+    gasFee: 100_000,
+    gasWanted: 10_000_000,
     memo: "",
   };
 };
 
-/** Pays with a connected Adena account: a signed bank send Kite broadcasts. */
 export const gnoWallet = (options: {
   adena: Adena;
   address: string;
@@ -94,7 +99,9 @@ export const gnoWallet = (options: {
     address,
     pay: async (requirements) => {
       const signed = ok(await adena.SignTx(paymentTx(address, requirements)));
-      return { transaction: signed.encodedTransaction };
+      return {
+        transaction: signed.encodedTransaction,
+      };
     },
     balance: async () => {
       const account = await adena.GetAccount();

@@ -1,7 +1,6 @@
-import type { PaymentRequirements } from "@x402/core/types";
 import type { NetworkDisplay, PaywallConfig } from "../types";
+import type { PaymentRequirements } from "@x402/core/types";
 
-/** A base-unit amount as a decimal, without trailing zeros. */
 export const formatUnits = (amount: string, decimals: number) => {
   if (!/^\d+$/.test(amount)) {
     return amount;
@@ -16,10 +15,6 @@ export const formatUnits = (amount: string, decimals: number) => {
   return fraction ? `${whole}.${fraction}` : whole;
 };
 
-/**
- * A base-unit amount for people: digits grouped, and at most `maxFraction`
- * decimals, rounded down, so a balance never reads as more than it is.
- */
 export const formatAmount = (
   units: bigint | string,
   decimals: number,
@@ -43,6 +38,7 @@ export const formatAmount = (
 
 export const formatPrice = (price: string | number, currency: string) => {
   const amount = Number(price);
+
   try {
     return new Intl.NumberFormat(undefined, {
       style: "currency",
@@ -50,7 +46,6 @@ export const formatPrice = (price: string | number, currency: string) => {
       maximumFractionDigits: 6,
     }).format(amount);
   } catch {
-    // not an ISO 4217 code
     return `${price} ${currency}`;
   }
 };
@@ -65,7 +60,6 @@ const titleCase = (value: string) => {
   return value.charAt(0).toUpperCase() + value.slice(1);
 };
 
-/** How a network shows when the server didn't describe it. */
 export const networkDisplay = (
   network: string,
   config: PaywallConfig,
@@ -90,17 +84,20 @@ export const networkDisplay = (
   }
 
   if (namespace === "gno") {
-    return { name: `Gno.land ${reference}` };
+    return {
+      name: `Gno.land ${reference}`,
+    };
   }
 
   if (namespace === "eip155") {
-    return { name: `EVM chain ${reference}` };
+    return {
+      name: `EVM chain ${reference}`,
+    };
   }
 
   return { name: network };
 };
 
-/** What a chain charges, such as "0.01 USDC", or null without its token's details. */
 export const chainAmount = (
   requirements: PaymentRequirements,
   display: NetworkDisplay,

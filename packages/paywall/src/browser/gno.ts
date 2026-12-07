@@ -29,7 +29,10 @@ export const createGno = (target?: Window): Family => ({
       account = ok(await adena.GetAccount());
     }
 
-    return gnoWallet({ adena, address: account.address });
+    return gnoWallet({
+      adena,
+      address: account.address,
+    });
   },
 });
 

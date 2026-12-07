@@ -1,4 +1,3 @@
-import { describe, expect, it, vi } from "vitest";
 import {
   decodePaymentSignatureHeader,
   encodePaymentRequiredHeader,
@@ -8,8 +7,9 @@ import {
   declarePaymentIdentifierExtension,
   extractPaymentIdentifier,
 } from "@x402/extensions/payment-identifier";
-import { submit } from "../src/wallets/submit";
+import { describe, expect, it, vi } from "vitest";
 import { base, required } from "./fixtures";
+import { submit } from "../src/wallets/submit";
 
 const settled = encodePaymentResponseHeader({
   success: true,
@@ -31,7 +31,11 @@ describe("submit", () => {
   it("sends the payment and returns the paid response", async () => {
     const fetch = vi.fn(
       async (_url: RequestInfo | URL, _init?: RequestInit) =>
-        new Response("paid", { headers: { "PAYMENT-RESPONSE": settled } }),
+        new Response("paid", {
+          headers: {
+            "PAYMENT-RESPONSE": settled,
+          },
+        }),
     );
 
     const result = await submit(options(fetch));
@@ -62,23 +66,33 @@ describe("submit", () => {
       transaction: "",
       network: base.network,
     });
+
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(
         new Response("{}", {
           status: 402,
-          headers: { "PAYMENT-RESPONSE": pending },
+          headers: {
+            "PAYMENT-RESPONSE": pending,
+          },
         }),
       )
       .mockResolvedValueOnce(
-        new Response("paid", { headers: { "PAYMENT-RESPONSE": settled } }),
+        new Response("paid", {
+          headers: {
+            "PAYMENT-RESPONSE": settled,
+          },
+        }),
       );
 
     const declaredPaymentIdentifier = declarePaymentIdentifierExtension();
     const paymentRequired = {
       ...required([base]),
-      extensions: { "payment-identifier": declaredPaymentIdentifier },
+      extensions: {
+        "payment-identifier": declaredPaymentIdentifier,
+      },
     };
+
     const result = await submit({
       ...options(fetch),
       required: paymentRequired,
@@ -112,15 +126,21 @@ describe("submit", () => {
       transaction: "",
       network: base.network,
     });
+
     const fetch = vi.fn(
       async () =>
         new Response("{}", {
           status: 402,
-          headers: { "PAYMENT-RESPONSE": pending },
+          headers: {
+            "PAYMENT-RESPONSE": pending,
+          },
         }),
     );
 
-    const result = await submit({ ...options(fetch), attempts: 3 });
+    const result = await submit({
+      ...options(fetch),
+      attempts: 3,
+    });
 
     expect(result.kind).toBe("pending");
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -131,21 +151,32 @@ describe("submit", () => {
       ...required([base]),
       error: "This payment has already been used",
     };
+
     const fetch = vi.fn(
       async () =>
         new Response("<html>", {
           status: 402,
-          headers: { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(again) },
+          headers: {
+            "PAYMENT-REQUIRED": encodePaymentRequiredHeader(again),
+          },
         }),
     );
 
     const result = await submit(options(fetch));
 
-    expect(result).toEqual({ kind: "refused", required: again });
+    expect(result).toEqual({
+      kind: "refused",
+      required: again,
+    });
   });
 
   it("fails on any other answer", async () => {
-    const fetch = vi.fn(async () => new Response("nope", { status: 500 }));
+    const fetch = vi.fn(async () => {
+      return new Response("nope", {
+        status: 500,
+      });
+    });
+
     expect((await submit(options(fetch))).kind).toBe("failed");
   });
 });

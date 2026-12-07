@@ -1,19 +1,18 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   decodePaymentSignatureHeader,
   encodePaymentRequiredHeader,
 } from "@x402/core/http";
-import { mount } from "../src/browser/app";
-import type { Family, Wallet } from "../src/browser/wallet";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { base, gno, near, required, stellar } from "./fixtures";
+import { type Family, type Wallet } from "../src/browser/wallet";
+import { mount } from "../src/browser/app";
 
 const wallet: Wallet = {
   name: "Test wallet",
   address: "0x2222222222222222222222222222222222222222",
   pay: vi.fn(async () => ({ signature: "0xsig" })),
-  // 0.5 USDC
-  balance: vi.fn(async () => 500000n),
+  balance: vi.fn(async () => 500000n), // 0.5 USDC
 };
 
 const connect = vi.fn<Family["connect"]>(async () => wallet);
@@ -41,9 +40,10 @@ const config = {
 };
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 const settle = async () => {
-  for (let i = 0; i < 10; i++) await tick();
+  for (let i = 0; i < 10; i++) {
+    await tick();
+  }
 };
 
 const buttons = (root: HTMLElement) => [...root.querySelectorAll("button")];
@@ -74,12 +74,14 @@ describe("paywall page", () => {
     const chains = [...root.querySelectorAll(".option")].map(
       (c) => c.textContent,
     );
+
     expect(chains).toEqual([
       "Base Sepolia",
       "Gno.land test11",
       "NEAR Testnet",
       "Stellar Testnet",
     ]);
+
     expect(root.querySelector(".title")?.textContent).toBe("Payment Required");
     expect(root.querySelector(".price")).toBeNull();
     expect(root.querySelector(".description")?.textContent).toBe(
@@ -142,7 +144,9 @@ describe("paywall page", () => {
         ...config,
         networks: {
           ...config.networks,
-          "eip155:11155111": { name: "Sepolia" },
+          "eip155:11155111": {
+            name: "Sepolia",
+          },
         },
       },
       url: "https://blog.test/article",

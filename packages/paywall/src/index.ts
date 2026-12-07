@@ -5,8 +5,12 @@ export type {
   PaywallProvider,
 } from "./types";
 
-import type { PaywallConfig, PaywallData, PaywallProvider } from "./types";
-import type { PaymentRequired } from "@x402/core/types";
+import {
+  type PaywallConfig,
+  type PaywallData,
+  type PaywallProvider,
+} from "./types";
+import { type PaymentRequired } from "@x402/core/types";
 import { version } from "../package.json";
 
 export type PaywallOptions = {
@@ -31,15 +35,12 @@ const escapeHtml = (value: string) => {
 };
 
 const scriptJson = (value: unknown) => {
-  return (
-    JSON.stringify(value)
-      .replaceAll("<", "\\u003c")
-      .replaceAll(">", "\\u003e")
-      .replaceAll("&", "\\u0026")
-      // the line and paragraph separators, written as escapes so no editor drops them
-      .replaceAll("\u2028", "\\u2028")
-      .replaceAll("\u2029", "\\u2029")
-  );
+  return JSON.stringify(value)
+    .replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e")
+    .replaceAll("&", "\\u0026")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029");
 };
 
 /**
@@ -66,7 +67,7 @@ export const paywall = (options: PaywallOptions = {}): PaywallProvider => {
       const title = "Payment Required";
 
       return `
-      <!doctype html>
+        <!doctype html>
         <html lang="en">
           <head>
             <meta charset="utf-8" />
@@ -78,7 +79,7 @@ export const paywall = (options: PaywallOptions = {}): PaywallProvider => {
           </head>
 
           <body>
-            <noscript>This page takes x402 payment, which needs JavaScript.</noscript>
+            <noscript>Your browser does not support JavaScript!</noscript>
           </body>
         </html>
       `;

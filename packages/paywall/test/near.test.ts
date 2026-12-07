@@ -13,7 +13,11 @@ const fakeWallets = (
   })),
 });
 
-const context = { config: {}, assets: "/", site: "blog.test" };
+const context = {
+  config: {},
+  assets: "/",
+  site: "blog.test",
+};
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -24,7 +28,10 @@ describe("near", () => {
 
     expect(wallets.connect).toHaveBeenCalledWith({
       network: "testnet",
-      features: { signDelegateActions: true, signDelegateActionsWithTtl: true },
+      features: {
+        signDelegateActions: true,
+        signDelegateActionsWithTtl: true,
+      },
     });
   });
 
@@ -49,7 +56,10 @@ describe("near", () => {
               type: "FunctionCall",
               params: {
                 methodName: "ft_transfer",
-                args: { receiver_id: near.payTo, amount: near.amount },
+                args: {
+                  receiver_id: near.payTo,
+                  amount: near.amount,
+                },
                 gas: "30000000000000",
                 deposit: "1",
               },
@@ -69,9 +79,12 @@ describe("near", () => {
   it("reads the token balance with ft_balance_of", async () => {
     const fetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
       Response.json({
-        result: { result: [...new TextEncoder().encode('"42000"')] },
+        result: {
+          result: [...new TextEncoder().encode('"42000"')],
+        },
       }),
     );
+
     vi.stubGlobal("fetch", fetch);
 
     expect(await ftBalance("near:testnet", near.asset, "payer.testnet")).toBe(

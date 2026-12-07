@@ -3,12 +3,12 @@ import {
   decodePaymentResponseHeader,
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
-import { appendPaymentIdentifierToExtensions } from "@x402/extensions/payment-identifier";
 import type {
   PaymentRequired,
   PaymentRequirements,
   SettleResponse,
 } from "@x402/core/types";
+import { appendPaymentIdentifierToExtensions } from "@x402/extensions/payment-identifier";
 
 export type Submitted =
   /** The resource, paid for. */
@@ -30,7 +30,6 @@ export type SubmitOptions = {
   intervalMs?: number;
 };
 
-// what a browser sends when it opens the page, so the seller answers the same way
 const NavigationAccept =
   "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
 
@@ -47,10 +46,6 @@ const settlementOf = (response: Response) => {
   }
 };
 
-/**
- * Requests `url` again with the payment. A 402 carrying only a
- * PAYMENT-RESPONSE is still settling, so the same payment is sent again.
- */
 export const submit = async (options: SubmitOptions): Promise<Submitted> => {
   const {
     fetch: request = globalThis.fetch.bind(globalThis),
@@ -62,9 +57,8 @@ export const submit = async (options: SubmitOptions): Promise<Submitted> => {
   const extensions = options.required.extensions
     ? structuredClone(options.required.extensions)
     : undefined;
-  if (extensions) {
-    appendPaymentIdentifierToExtensions(extensions);
-  }
+
+  if (extensions) appendPaymentIdentifierToExtensions(extensions);
 
   const signature = encodePaymentSignatureHeader({
     x402Version: 2,
@@ -82,7 +76,10 @@ export const submit = async (options: SubmitOptions): Promise<Submitted> => {
     }
 
     const response = await request(options.url, {
-      headers: { "PAYMENT-SIGNATURE": signature, Accept: NavigationAccept },
+      headers: {
+        "PAYMENT-SIGNATURE": signature,
+        Accept: NavigationAccept,
+      },
       credentials: "same-origin",
       cache: "no-store",
     });
@@ -103,14 +100,23 @@ export const submit = async (options: SubmitOptions): Promise<Submitted> => {
           required: decodePaymentRequiredHeader(required),
         };
       } catch {
-        return { kind: "failed", response };
+        return {
+          kind: "failed",
+          response,
+        };
       }
     }
 
     if (!response.headers.has("PAYMENT-RESPONSE")) {
-      return { kind: "failed", response };
+      return {
+        kind: "failed",
+        response,
+      };
     }
   }
 
-  return { kind: "pending", settlement };
+  return {
+    kind: "pending",
+    settlement,
+  };
 };

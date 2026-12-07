@@ -1,13 +1,14 @@
-import { describe, expect, it } from "vitest";
 import { defaultScriptUrl, paywall, type PaywallData } from "../src";
-import { version } from "../package.json";
+import { describe, expect, it } from "vitest";
 import { required } from "./fixtures";
+import { version } from "../package.json";
 
 const dataOf = (html: string) => {
   const json =
     /<script type="application\/json" id="kite-paywall">(.*?)<\/script>/s.exec(
       html,
     )![1]!;
+
   return JSON.parse(json) as PaywallData;
 };
 
@@ -60,8 +61,11 @@ describe("paywall", () => {
     const html = paywall().generateHtml(required(), {
       price: "0.01",
       currency: "USD",
-      networks: { "stellar:testnet": { name: "Stellar Testnet" } },
-      // what an @x402/core server may also send: none of it reaches the page
+      networks: {
+        "stellar:testnet": {
+          name: "Stellar Testnet",
+        },
+      },
       appName: "Another brand",
       appLogo: "https://another.example/logo.png",
     } as never);
@@ -69,8 +73,13 @@ describe("paywall", () => {
     expect(dataOf(html).config).toEqual({
       price: "0.01",
       currency: "USD",
-      networks: { "stellar:testnet": { name: "Stellar Testnet" } },
+      networks: {
+        "stellar:testnet": {
+          name: "Stellar Testnet",
+        },
+      },
     });
+
     expect(html).not.toContain("Another brand");
   });
 });

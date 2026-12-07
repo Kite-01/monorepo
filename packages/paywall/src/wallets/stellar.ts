@@ -6,11 +6,19 @@ import {
   rpc,
   scValToNative,
 } from "@stellar/stellar-sdk";
-import type { SignAuthEntry } from "@stellar/stellar-sdk/contract";
-import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import { WalletError, type Wallet } from "./wallet";
+import { type SignAuthEntry } from "@stellar/stellar-sdk/contract";
+import { ExactStellarScheme } from "@x402/stellar/exact/client";
 
-const Networks: Record<string, { passphrase: string; rpcUrl: string }> = {
+type StellarNetwork = Record<
+  string,
+  {
+    passphrase: string;
+    rpcUrl: string;
+  }
+>;
+
+const Networks: StellarNetwork = {
   "stellar:testnet": {
     passphrase: "Test SDF Network ; September 2015",
     rpcUrl: "https://soroban-testnet.stellar.org",
@@ -30,7 +38,6 @@ export const stellarNetwork = (network: string) => {
   return known;
 };
 
-/** A token's balance, from simulating its contract's `balance`; nothing is signed or sent. */
 export const tokenBalance = async (options: {
   rpcUrl: string;
   networkPassphrase: string;
@@ -67,15 +74,10 @@ export const tokenBalance = async (options: {
   return BigInt(scValToNative(simulated.result.retval) as bigint | number);
 };
 
-/**
- * Pays with a connected Stellar wallet: it signs the auth entry of one token
- * transfer, and Kite pays the fee.
- */
 export const stellarWallet = (options: {
   name: string;
   icon?: string;
   address: string;
-  /** The wallet's SEP-43 `signAuthEntry`, such as Stellar Wallets Kit's. */
   signAuthEntry: SignAuthEntry;
 }): Wallet => {
   const { name, icon, address } = options;
@@ -112,6 +114,7 @@ export const stellarWallet = (options: {
     },
     balance: async (requirements) => {
       const network = stellarNetwork(requirements.network);
+
       try {
         return await tokenBalance({
           rpcUrl: network.rpcUrl,

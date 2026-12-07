@@ -5,11 +5,14 @@ import {
   networkDisplay,
   shortAddress,
 } from "./format";
-import type { PaymentRequired, PaymentRequirements } from "@x402/core/types";
-import type { PaywallConfig } from "../types";
+import {
+  type PaymentRequired,
+  type PaymentRequirements,
+} from "@x402/core/types";
 import { canPay, familyNames, familyOf, loadFamily } from "./families";
 import { WalletError, type Wallet } from "./wallet";
 import { submit, type Submitted } from "../wallets/submit";
+import { type PaywallConfig } from "../types";
 import { icons, kiteMark } from "./icons";
 import { styles } from "./styles";
 
@@ -130,6 +133,7 @@ export const mount = (options: AppOptions) => {
   let state: State = { step: "choose" };
   let error: string | null = required.error ?? null;
 
+  const open = options.open ?? ((href: string) => location.replace(href));
   const replaceDocument =
     options.replaceDocument ??
     ((html: string) => {
@@ -137,13 +141,11 @@ export const mount = (options: AppOptions) => {
       document.write(html);
       document.close();
     });
-  const open = options.open ?? ((href: string) => location.replace(href));
 
   const style = document.createElement("style");
   style.textContent = styles(assets);
   document.head.append(style);
 
-  // the page's own host: the address bar vouches for it, so it can't pose as another site
   const site = (() => {
     try {
       return new URL(url).host;
@@ -158,6 +160,7 @@ export const mount = (options: AppOptions) => {
       : null;
 
   let query = "";
+
   // the families the chains are narrowed to; none means every family
   const picked = new Set<string>();
   let menuOpen = false;
@@ -168,9 +171,12 @@ export const mount = (options: AppOptions) => {
     menuOpen = false;
     render();
   };
+
   document.addEventListener("click", closeMenu);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeMenu();
+    if (event.key === "Escape") {
+      closeMenu();
+    }
   });
 
   const set = (next: State, nextError: string | null = null) => {
@@ -195,10 +201,14 @@ export const mount = (options: AppOptions) => {
   const connect = async (accepted: PaymentRequirements) => {
     menuOpen = false;
     set({ step: "choose", connecting: accepted });
+
     try {
       const family = await loadFamily(accepted.network);
       const wallet = await family.connect(accepted, { config, assets, site });
-      if (wallet) loadBalance(accepted, wallet);
+      if (wallet) {
+        loadBalance(accepted, wallet);
+      }
+
       set(wallet ? { step: "review", accepted, wallet } : { step: "choose" });
     } catch (caught) {
       set({ step: "choose" }, messageOf(caught));
@@ -212,6 +222,7 @@ export const mount = (options: AppOptions) => {
         { step: "choose" },
         required.error ?? "The payment was refused. Try again.",
       );
+
       return;
     }
 
@@ -220,6 +231,7 @@ export const mount = (options: AppOptions) => {
         { step: "choose" },
         "The payment is still settling. Reload this page in a minute; don't pay again.",
       );
+
       return;
     }
 
@@ -228,10 +240,14 @@ export const mount = (options: AppOptions) => {
         { step: "choose" },
         `The server answered ${result.response.status}. Try again.`,
       );
+
       return;
     }
 
-    await showPaid(result.response, { replaceDocument, open });
+    await showPaid(result.response, {
+      replaceDocument,
+      open,
+    });
   };
 
   const pay = async (accepted: PaymentRequirements, wallet: Wallet) => {
@@ -243,6 +259,7 @@ export const mount = (options: AppOptions) => {
     });
 
     let payload: Record<string, unknown>;
+
     try {
       payload = await wallet.pay(accepted);
     } catch (caught) {
@@ -250,9 +267,22 @@ export const mount = (options: AppOptions) => {
       return;
     }
 
-    set({ step: "paying", accepted, wallet, status: "Settling the payment" });
+    set({
+      step: "paying",
+      accepted,
+      wallet,
+      status: "Settling the payment",
+    });
+
     try {
-      await finish(await submit({ url, required, accepted, payload }));
+      await finish(
+        await submit({
+          url,
+          required,
+          accepted,
+          payload,
+        }),
+      );
     } catch (caught) {
       set({ step: "review", accepted, wallet }, messageOf(caught));
     }
@@ -261,13 +291,20 @@ export const mount = (options: AppOptions) => {
   const chainIcon = (network: string, className: string) => {
     const display = networkDisplay(network, config);
     const tile = () => h("span", { className: "tile" }, markup(icons.wallet));
-    if (!display.icon) return tile();
+    if (!display.icon) {
+      return tile();
+    }
 
-    // an icon that won't load falls back to the tile, not a broken image
-    const img = h("img", { className, src: display.icon, alt: "" });
+    const img = h("img", {
+      className,
+      src: display.icon,
+      alt: "",
+    });
+
     img.addEventListener("error", () => img.replaceWith(tile()), {
       once: true,
     });
+
     return img;
   };
 
@@ -350,7 +387,6 @@ export const mount = (options: AppOptions) => {
     return symbol ? `${amount} ${symbol}` : amount;
   };
 
-  /** What the wallet lacks to pay, or null when it has enough or nobody knows. */
   const shortfall = (accepted: PaymentRequirements, wallet: Wallet) => {
     const balance = balances.get(wallet);
     if (typeof balance !== "bigint" || !/^\d+$/.test(accepted.amount)) {
@@ -362,16 +398,21 @@ export const mount = (options: AppOptions) => {
       : null;
   };
 
-  // a wallet without an icon shows its name alone
   const walletIcon = (wallet: Wallet) => {
-    if (!wallet.icon) return null;
+    if (!wallet.icon) {
+      return null;
+    }
 
     const img = h("img", {
       className: "wallet-icon",
       src: wallet.icon,
       alt: "",
     });
-    img.addEventListener("error", () => img.remove(), { once: true });
+
+    img.addEventListener("error", () => img.remove(), {
+      once: true,
+    });
+
     return img;
   };
 
@@ -430,11 +471,11 @@ export const mount = (options: AppOptions) => {
     );
   };
 
-  /** What the 402 is for, with the price as the headline. */
   const summary = (): Child[] => {
     const what =
       required.resource?.description?.trim().replace(/\.$/, "") ||
       "Access to protected content";
+
     return [
       h("h1", { className: "title" }, "Payment Required"),
       h(
@@ -482,7 +523,12 @@ export const mount = (options: AppOptions) => {
       const kinds = [
         ...new Set(payable.map((accepted) => familyOf(accepted.network)!)),
       ];
-      for (const kind of picked) if (!kinds.includes(kind)) picked.delete(kind);
+
+      for (const kind of picked) {
+        if (!kinds.includes(kind)) {
+          picked.delete(kind);
+        }
+      }
 
       const inPicked = (accepted: PaymentRequirements) => {
         return !picked.size || picked.has(familyOf(accepted.network)!);
@@ -536,11 +582,13 @@ export const mount = (options: AppOptions) => {
             }),
           ),
         );
+
         list.hidden = !shown.length;
         empty.hidden = !!shown.length;
-        if (shown.length) return;
+        if (shown.length) {
+          return;
+        }
 
-        // nothing to show: say why, and offer chains that would do instead
         const needle = query.trim();
         const scope = picked.size ? `${pickedNames()} ` : "";
         const fallback = payable.filter(inPicked).length
@@ -589,7 +637,6 @@ export const mount = (options: AppOptions) => {
         );
       };
 
-      // a filter beside the search, when the chains are of more than one family
       const filterButton = h(
         "button",
         {
@@ -605,6 +652,7 @@ export const mount = (options: AppOptions) => {
         },
         markup(icons.filter),
       );
+
       const menu = h("div", {
         className: "menu",
         role: "group",
@@ -621,7 +669,9 @@ export const mount = (options: AppOptions) => {
           type: "checkbox",
           onchange: props.onchange,
         }) as HTMLInputElement;
+
         input.checked = props.checked;
+
         return h(
           "label",
           { className: "menu-item" },
@@ -681,6 +731,7 @@ export const mount = (options: AppOptions) => {
           fill();
         },
       }) as HTMLInputElement;
+
       search.value = query;
       refresh();
 
@@ -704,6 +755,7 @@ export const mount = (options: AppOptions) => {
       const { accepted, wallet } = state;
       const lacking = shortfall(accepted, wallet);
       const loading = balances.get(wallet) === "loading";
+
       return [
         sheetHeader("Review", () => set({ step: "choose" })),
         review(accepted, wallet),
