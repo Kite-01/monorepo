@@ -93,14 +93,12 @@ export const registerTools = (
   baseUrl: string,
 ) => {
   for (const operation of operations) {
-    const [group, action] = operation.operationId.split(".") as [
-      string,
-      string,
-    ];
-
-    const api = (kite as unknown as Record<string, Record<string, Call>>)[
-      group
-    ]!;
+    const path = operation.operationId.split(".");
+    const action = path.pop()!;
+    let api = kite as unknown as Record<string, unknown>;
+    for (const part of path) {
+      api = api[part] as Record<string, unknown>;
+    }
 
     server.registerTool(
       snake(operation.operationId),
@@ -116,7 +114,8 @@ export const registerTools = (
 
       async (options) => {
         try {
-          const { data } = (await api[action]!.call(api, options)) as {
+          const call = api[action] as Call;
+          const { data } = (await call.call(api, options)) as {
             data: object;
           };
 
@@ -146,4 +145,42 @@ export const registerTools = (
       },
     );
   }
+
+  server.registerTool(
+    "discover_x402_resources",
+    {
+      description: "List recently paid HTTP resources in Kite's x402 catalog",
+      inputSchema: {
+        type: z.literal("http").optional(),
+        limit: z.number().int().min(1).max(100).optional(),
+        offset: z.number().int().min(0).optional(),
+        appId: z.uuid().optional(),
+      },
+      annotations: {
+        readOnlyHint: true,
+      },
+    },
+    async ({ type, limit, offset, appId }) => {
+      const url = new URL("/api/x402/discovery/resources", baseUrl);
+      if (type) url.searchParams.set("type", type);
+      if (limit !== undefined) url.searchParams.set("limit", String(limit));
+      if (offset !== undefined) url.searchParams.set("offset", String(offset));
+      if (appId) url.searchParams.set("appId", appId);
+
+      const response = await fetch(url.toString());
+      const data: unknown = await response.json();
+      if (!response.ok) {
+        return {
+          ...json(data),
+          isError: true,
+        };
+      }
+
+      if (typeof data !== "object" || data === null) {
+        throw new Error("Kite returned an invalid x402 discovery response");
+      }
+
+      return structured(data);
+    },
+  );
 };

@@ -1,5 +1,5 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { calls, connect, id, kite, link, method, page } from "./stub";
-import { beforeEach, describe, expect, it } from "vitest";
 import { operations, registerTools } from "../src/tools";
 import { Kite, KiteError } from "@kite-01/sdk";
 import { type Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -10,6 +10,10 @@ beforeEach(async () => {
   client = await connect((server) =>
     registerTools(server, kite, "https://pay.test/"),
   );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -26,8 +30,11 @@ describe("tools", () => {
     }) as unknown as Record<string, Record<string, unknown>>;
 
     for (const { operationId } of operations) {
-      const [group, action] = operationId.split(".");
-      expect(typeof real[group!]?.[action!], operationId).toBe("function");
+      let method: unknown = real;
+      for (const part of operationId.split(".")) {
+        method = (method as Record<string, unknown>)[part];
+      }
+      expect(typeof method, operationId).toBe("function");
     }
   });
 
@@ -35,7 +42,7 @@ describe("tools", () => {
     const { tools } = await client.listTools();
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
 
-    expect(tools).toHaveLength(operations.length);
+    expect(tools).toHaveLength(operations.length + 1);
     expect(byName.payment_links_create!.inputSchema.required).toEqual(["body"]);
     expect(byName.payment_links_get!.annotations).toEqual({
       readOnlyHint: true,
@@ -130,5 +137,27 @@ describe("tools", () => {
         message: "Cannot access resource",
       },
     });
+  });
+
+  it("discovers resources through the public x402 catalog", async () => {
+    const body = {
+      x402Version: 2,
+      items: [],
+      pagination: { limit: 10, offset: 2, total: 0 },
+    };
+    const fetch = vi.fn(async () => new Response(JSON.stringify(body)));
+    vi.stubGlobal("fetch", fetch);
+
+    const result = await call("discover_x402_resources", {
+      type: "http",
+      limit: 10,
+      offset: 2,
+      appId: id,
+    });
+
+    expect(fetch).toHaveBeenCalledWith(
+      `https://pay.test/api/x402/discovery/resources?type=http&limit=10&offset=2&appId=${id}`,
+    );
+    expect(result.data).toEqual(body);
   });
 });

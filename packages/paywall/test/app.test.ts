@@ -375,7 +375,7 @@ describe("paywall page", () => {
     expect(replaceDocument).toHaveBeenCalledWith("<h1>The article</h1>");
   });
 
-  it("hands any other response to the browser exactly as it came", async () => {
+  it("opens a JSON response as a blob", async () => {
     const json = '{"article":"The <page> pays for itself","price":0.01}';
     vi.stubGlobal(
       "fetch",

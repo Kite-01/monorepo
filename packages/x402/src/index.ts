@@ -15,6 +15,10 @@ import type {
   PaymentRequirements,
   SettleResponse,
 } from "@x402/core/types";
+import {
+  declarePaymentIdentifierExtension,
+  extractPaymentIdentifier,
+} from "@x402/extensions/payment-identifier";
 
 /** Where settled transfers are recorded, so each payment unlocks one request. */
 export type SettledStore = {
@@ -35,6 +39,14 @@ export type X402Options = {
   description?: string;
   /** Sent as the 402's `extensions`, such as `bazaar` discovery info. */
   extensions?: Record<string, unknown>;
+  /** Limit offers to these CAIP-2 networks. */
+  networks?: string[];
+  /** Bazaar metadata for the protected resource. */
+  serviceName?: string;
+  tags?: string[];
+  iconUrl?: string;
+  /** Require the client to provide a payment id. Defaults to false. */
+  requirePaymentId?: boolean;
   /** Lets a request through without paying. */
   free?: (request: Request) => boolean;
   /** Defaults to an in-memory set. */
@@ -73,7 +85,7 @@ export type X402Result =
   | { headers: Record<string, string>; response?: never };
 
 type Chain = {
-  network: string;
+  network: `${string}:${string}`;
   chainId: string;
   asset: string;
   display: PaywallNetwork;
@@ -233,9 +245,15 @@ export const x402 = (options: X402Options) => {
         return [];
       }
 
+      if (!/^[a-z0-9-]{3,8}:[a-zA-Z0-9_-]{1,32}$/.test(chain.caip2Id)) {
+        throw new Error(
+          `Kite returned an invalid CAIP-2 network identifier: ${chain.caip2Id}`,
+        );
+      }
+
       return [
         {
-          network: chain.caip2Id,
+          network: chain.caip2Id as `${string}:${string}`,
           chainId: chain.id,
           asset: token.address,
           display: {
@@ -248,13 +266,28 @@ export const x402 = (options: X402Options) => {
       ];
     });
 
-    if (!x402Chains.length) {
+    if (options.networks) {
+      const unsupported = options.networks.find(
+        (network) => !x402Chains.some((chain) => chain.network === network),
+      );
+      if (unsupported) {
+        throw new Error(
+          `Requested network ${unsupported} is not an x402 chain for this Kite app`,
+        );
+      }
+    }
+
+    const selected = options.networks
+      ? x402Chains.filter((chain) => options.networks!.includes(chain.network))
+      : x402Chains;
+
+    if (!selected.length) {
       throw new Error(
         "This Kite app takes x402 payments on no chain: x402 must be on for the chain, the app and the app's allowed chains, and the app must turn it on per chain",
       );
     }
 
-    return x402Chains;
+    return selected;
   };
 
   const transferFor = async (payTo: string) => {
@@ -275,7 +308,7 @@ export const x402 = (options: X402Options) => {
     }
   };
 
-  const challenge = async (request: Request, error?: string) => {
+  const paymentRequired = async (request: Request, error?: string) => {
     const chains = await pricing!;
     const accepts = await Promise.allSettled(chains.map(offer));
     const required: PaymentRequired = {
@@ -284,13 +317,21 @@ export const x402 = (options: X402Options) => {
       resource: {
         url: request.url,
         ...(options.description ? { description: options.description } : {}),
+        ...(options.serviceName ? { serviceName: options.serviceName } : {}),
+        ...(options.tags ? { tags: options.tags } : {}),
+        ...(options.iconUrl ? { iconUrl: options.iconUrl } : {}),
       },
       accepts: accepts.flatMap((result) =>
         result.status === "fulfilled"
           ? [result.value as PaymentRequirements]
           : [],
       ),
-      ...(options.extensions ? { extensions: options.extensions } : {}),
+      extensions: {
+        ...options.extensions,
+        "payment-identifier": declarePaymentIdentifierExtension(
+          options.requirePaymentId ?? false,
+        ),
+      },
     };
 
     if (!required.accepts.length) {
@@ -299,6 +340,11 @@ export const x402 = (options: X402Options) => {
       });
     }
 
+    return { required, chains };
+  };
+
+  const challenge = async (request: Request, error?: string) => {
+    const { required, chains } = await paymentRequired(request, error);
     const headers = {
       "PAYMENT-REQUIRED": encodePaymentRequiredHeader(required),
     };
@@ -329,6 +375,31 @@ export const x402 = (options: X402Options) => {
     };
   };
 
+  const paymentIdConflict = (
+    transfer: {
+      x402PaymentId?: string | null;
+      x402Payer?: string | null;
+      x402BlockchainHash?: string | null;
+    },
+    paymentId: string | null,
+    network: `${string}:${string}`,
+  ) => {
+    if (paymentId && paymentId === transfer.x402PaymentId) {
+      return {
+        headers: {
+          "PAYMENT-RESPONSE": encodePaymentResponseHeader({
+            success: true,
+            payer: transfer.x402Payer ?? undefined,
+            transaction: transfer.x402BlockchainHash ?? "",
+            network,
+          }),
+        },
+      };
+    }
+
+    return undefined;
+  };
+
   const settle = async (request: Request, payment: PaymentPayload) => {
     const accepted = payment.accepted;
     const transfer = await transferFor(accepted.payTo);
@@ -341,14 +412,39 @@ export const x402 = (options: X402Options) => {
       return challenge(request, "This payment isn't for this resource");
     }
 
+    const paymentId = extractPaymentIdentifier(payment);
     if (await settled.has(transfer.id)) {
+      const current = await transferFor(accepted.payTo);
+      const replay = current
+        ? paymentIdConflict(current, paymentId, accepted.network)
+        : undefined;
+      if (replay) return replay;
       return challenge(request, "This payment has already been used");
     }
+
+    if (options.requirePaymentId && !paymentId) {
+      return {
+        response: json(400, {
+          error: "This resource requires a payment-identifier id",
+        }),
+      };
+    }
+
+    const { required } = await paymentRequired(request);
 
     const body = {
       x402Version: payment.x402Version,
       paymentPayload: payment,
       paymentRequirements: accepted,
+      resource: {
+        ...required.resource,
+        ...(options.description ? { description: options.description } : {}),
+        ...(options.serviceName ? { serviceName: options.serviceName } : {}),
+        ...(options.tags ? { tags: options.tags } : {}),
+        ...(options.iconUrl ? { iconUrl: options.iconUrl } : {}),
+        accepts: required.accepts,
+        extensions: required.extensions ?? {},
+      },
     };
 
     const { data: verified } = await kite.x402.verify({ body });
@@ -382,6 +478,11 @@ export const x402 = (options: X402Options) => {
     }
 
     if (await settled.has(transfer.id)) {
+      const current = await transferFor(accepted.payTo);
+      const replay = current
+        ? paymentIdConflict(current, paymentId, accepted.network)
+        : undefined;
+      if (replay) return replay;
       return challenge(request, "This payment has already been used");
     }
 
@@ -422,6 +523,17 @@ export const x402 = (options: X402Options) => {
       return await settle(request, payment);
     } catch (error) {
       if (refused(error)) {
+        if (error instanceof KiteError && error.status === 409) {
+          return {
+            response: json(409, {
+              error: {
+                code: error.code,
+                message: error.message,
+              },
+            }),
+          };
+        }
+
         return challenge(request, (error as Error).message);
       }
 

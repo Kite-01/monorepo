@@ -92,7 +92,8 @@
   },
   "dependencies": {
     "@kite-01/sdk": "workspace:^",
-    "@x402/core": "2.32.0"
+    "@x402/core": "2.32.0",
+    "@x402/extensions": "2.32.0"
   },
   "peerDependencies": {
     "elysia": ">=1",

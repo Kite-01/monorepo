@@ -81,20 +81,39 @@ export type AppOptions = {
   assets?: string;
   /** Replaces this page with the paid resource's HTML. */
   replaceDocument?: (html: string) => void;
-  /** Hands any paid response but HTML to the browser, as it came. */
+  /** Opens a non-HTML response or receipt return URL. */
   open?: (url: string) => void;
 };
 
 /**
- * Shows a paid response as it came, in place of the paywall: an HTML page
- * becomes this page, and anything else goes to the browser unchanged, with its
- * own content type, to show or download as it would any other response.
+ * Shows the paid response in place of the paywall: HTML replaces it, a receipt
+ * return URL is followed, and other responses are opened as blobs.
  */
 export const showPaid = async (
   response: Response,
   options: Required<Pick<AppOptions, "replaceDocument" | "open">>,
 ) => {
   const type = (response.headers.get("content-type") ?? "").toLowerCase();
+  const mimeType = type.split(";", 1)[0]?.trim() ?? "";
+  const isJson = mimeType === "application/json" || mimeType.endsWith("+json");
+
+  if (isJson) {
+    const receipt: unknown = await response
+      .clone()
+      .json()
+      .catch(() => undefined);
+
+    if (
+      receipt &&
+      typeof receipt === "object" &&
+      "returnUrl" in receipt &&
+      typeof receipt.returnUrl === "string" &&
+      receipt.returnUrl
+    ) {
+      options.open(receipt.returnUrl);
+      return;
+    }
+  }
 
   if (type.includes("text/html") || type.includes("application/xhtml+xml")) {
     options.replaceDocument(await response.text());

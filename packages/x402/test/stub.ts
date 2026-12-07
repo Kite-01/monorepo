@@ -2,6 +2,10 @@ import {
   decodePaymentRequiredHeader,
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
+import {
+  appendPaymentIdentifierToExtensions,
+  extractPaymentIdentifier,
+} from "@x402/extensions/payment-identifier";
 import { KiteError } from "@kite-01/sdk";
 import { vi } from "vitest";
 
@@ -71,6 +75,14 @@ export const stubKite = () => {
   const transfers = new Map<string, Quote>();
   const quotes = new Map<string, Quote>();
   const references = new Set<string>();
+  const settled = new Map<
+    string,
+    {
+      x402PaymentId: string | null;
+      x402Payer: string;
+      x402BlockchainHash: string;
+    }
+  >();
 
   const requirements = (id: string) => {
     const transfer = transfers.get(id)!;
@@ -125,6 +137,7 @@ export const stubKite = () => {
         return {
           data: {
             id,
+            ...settled.get(id),
             quote: {
               meta: transfer.meta ?? null,
             },
@@ -152,14 +165,23 @@ export const stubKite = () => {
         data: requirements(path.id),
       })),
       verify: vi.fn(async () => ({ data: { isValid: true } })),
-      settle: vi.fn(async ({ body }): Promise<{ data: object }> => ({
-        data: {
-          success: true,
-          transaction: "0xhash",
-          network: body.paymentRequirements.network,
-          payer: "payer",
-        },
-      })),
+      settle: vi.fn(async ({ body }): Promise<{ data: object }> => {
+        const id = body.paymentRequirements.payTo.replace(/^pay-/, "");
+        settled.set(id, {
+          x402PaymentId: extractPaymentIdentifier(body.paymentPayload),
+          x402Payer: "payer",
+          x402BlockchainHash: "0xhash",
+        });
+
+        return {
+          data: {
+            success: true,
+            transaction: "0xhash",
+            network: body.paymentRequirements.network,
+            payer: "payer",
+          },
+        };
+      }),
     },
   };
 };
@@ -170,14 +192,22 @@ export const offersOf = (response: Response) => {
   return decodePaymentRequiredHeader(response.headers.get("PAYMENT-REQUIRED")!);
 };
 
-export const paymentFor = (response: Response, network = "stellar:testnet") => {
-  const accepted = offersOf(response).accepts.find(
-    (offer) => offer.network === network,
-  )!;
+export const paymentFor = (
+  response: Response,
+  network = "stellar:testnet",
+  paymentId?: string,
+) => {
+  const required = offersOf(response);
+  const accepted = required.accepts.find((offer) => offer.network === network)!;
+  const extensions = structuredClone(required.extensions ?? {});
+  if (paymentId) {
+    appendPaymentIdentifierToExtensions(extensions, paymentId);
+  }
 
   return encodePaymentSignatureHeader({
     x402Version: 2,
     accepted,
     payload: { transaction: "signed" },
+    extensions,
   });
 };

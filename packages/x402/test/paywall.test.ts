@@ -164,7 +164,43 @@ describe("paywall", () => {
       new Request(url),
     );
 
-    expect(offersOf(response!).extensions).toEqual(extensions);
+    expect(offersOf(response!).extensions).toMatchObject({
+      ...extensions,
+      "payment-identifier": {
+        info: { required: false },
+      },
+    });
+  });
+
+  it("sends resource metadata and catalog details when settling", async () => {
+    const handle = x402({
+      ...options,
+      description: "Weather",
+      serviceName: "Weather Now",
+      tags: ["weather"],
+      iconUrl: "https://blog.test/icon.png",
+      extensions: { bazaar: { info: { input: { type: "http" } } } },
+    });
+    const offered = (await handle(new Request(url))).response!;
+    const signature = paymentFor(
+      offered,
+      "stellar:testnet",
+      "pay_1234567890123456",
+    );
+
+    await handle(
+      new Request(url, { headers: { "PAYMENT-SIGNATURE": signature } }),
+    );
+
+    expect(kite.x402.settle.mock.calls[0]![0].body.resource).toMatchObject({
+      url,
+      description: "Weather",
+      serviceName: "Weather Now",
+      tags: ["weather"],
+      iconUrl: "https://blog.test/icon.png",
+      accepts: offersOf(offered).accepts,
+      extensions: offersOf(offered).extensions,
+    });
   });
 
   it("takes @kite-01/paywall", async () => {

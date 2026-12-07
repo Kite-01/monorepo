@@ -72,6 +72,22 @@ describe("x402", () => {
     });
   });
 
+  it("limits offers to the configured networks", async () => {
+    const response = await unpaid(
+      x402({ ...options, networks: ["eip155:84532"] }),
+    );
+
+    expect(offersOf(response).accepts.map((offer) => offer.network)).toEqual([
+      "eip155:84532",
+    ]);
+  });
+
+  it("names a configured network that this app cannot take", async () => {
+    await expect(
+      unpaid(x402({ ...options, networks: ["eip155:1"] })),
+    ).rejects.toThrow("eip155:1");
+  });
+
   it("prices offers in the route's currency", async () => {
     await unpaid(x402({ ...options, currency: "gbp" }));
 
@@ -127,6 +143,38 @@ describe("x402", () => {
       "This payment has already been used",
     );
     expect(kite.x402.settle).toHaveBeenCalledOnce();
+  });
+
+  it("lets a retry with the same payment id through", async () => {
+    const handle = x402(options);
+    const signature = paymentFor(
+      await unpaid(handle),
+      "stellar:testnet",
+      "pay_1234567890123456",
+    );
+
+    expect((await paid(handle, signature)).headers).toBeDefined();
+    const retry = await paid(handle, signature);
+
+    expect(retry.response).toBeUndefined();
+    expect(
+      decodePaymentResponseHeader(retry.headers!["PAYMENT-RESPONSE"]!),
+    ).toMatchObject({
+      success: true,
+      transaction: "0xhash",
+      payer: "payer",
+      network: "stellar:testnet",
+    });
+    expect(kite.x402.settle).toHaveBeenCalledOnce();
+  });
+
+  it("requires a payment id when configured", async () => {
+    const handle = x402({ ...options, requirePaymentId: true });
+    const response = await unpaid(handle);
+    const result = await paid(handle, paymentFor(response));
+
+    expect(result.response!.status).toBe(400);
+    expect(kite.x402.verify).not.toHaveBeenCalled();
   });
 
   it("refuses a payment for another price", async () => {
@@ -186,7 +234,7 @@ describe("x402", () => {
     expect(kite.x402.verify).not.toHaveBeenCalled();
   });
 
-  it("turns a 409 from Kite into a 402", async () => {
+  it("passes a 409 from Kite through", async () => {
     const handle = x402(options);
     const signature = paymentFor(await unpaid(handle));
     kite.x402.verify.mockRejectedValueOnce(
@@ -195,10 +243,10 @@ describe("x402", () => {
 
     const { response } = await paid(handle, signature);
 
-    expect(response!.status).toBe(402);
-    expect(offersOf(response!).error).toBe(
-      "Payment amount does not match the quote",
-    );
+    expect(response!.status).toBe(409);
+    expect(await response!.json()).toMatchObject({
+      error: { message: "Payment amount does not match the quote" },
+    });
   });
 
   it("retries settlement_pending once", async () => {
