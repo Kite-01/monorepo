@@ -1,5 +1,18 @@
 # @kite-01/mcp
 
+## 0.4.0
+
+### Minor Changes
+
+- 4ca0335: Add x402 payment identifiers, Bazaar discovery metadata and network filtering; expose the discovery catalog in the MCP server; redirect paywall receipts to payment-link return URLs.
+
+  Payment-link agents must now request `/pay/:id?channel=x402`; plain `/pay/:id` URLs always serve checkout.
+
+### Patch Changes
+
+- Updated dependencies [4ca0335]
+  - @kite-01/sdk@3.2.0
+
 ## 0.3.0
 
 ### Minor Changes
