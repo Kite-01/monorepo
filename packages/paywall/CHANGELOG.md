@@ -1,5 +1,11 @@
 # @kite-01/paywall
 
+## 0.4.2
+
+### Patch Changes
+
+- ef220ca: Add a payment identifier to browser paywall submissions when the resource advertises support.
+
 ## 0.4.1
 
 ### Patch Changes
