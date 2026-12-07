@@ -1,5 +1,11 @@
 # @kite-01/paywall
 
+## 0.4.3
+
+### Patch Changes
+
+- 8ecd87a: Use chain public RPC URLs for paywall token balances
+
 ## 0.4.2
 
 ### Patch Changes
