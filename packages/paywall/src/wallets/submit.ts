@@ -3,6 +3,7 @@ import {
   decodePaymentResponseHeader,
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
+import { appendPaymentIdentifierToExtensions } from "@x402/extensions/payment-identifier";
 import type {
   PaymentRequired,
   PaymentRequirements,
@@ -58,14 +59,19 @@ export const submit = async (options: SubmitOptions): Promise<Submitted> => {
     intervalMs = 2_000,
   } = options;
 
+  const extensions = options.required.extensions
+    ? structuredClone(options.required.extensions)
+    : undefined;
+  if (extensions) {
+    appendPaymentIdentifierToExtensions(extensions);
+  }
+
   const signature = encodePaymentSignatureHeader({
     x402Version: 2,
     resource: options.required.resource,
     accepted: options.accepted,
     payload: options.payload,
-    ...(options.required.extensions
-      ? { extensions: options.required.extensions }
-      : {}),
+    ...(extensions ? { extensions } : {}),
   });
 
   let settlement: SettleResponse | null = null;

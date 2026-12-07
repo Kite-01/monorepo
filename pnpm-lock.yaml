@@ -60,6 +60,9 @@ importers:
       '@x402/core':
         specifier: 2.32.0
         version: 2.32.0
+      '@x402/extensions':
+        specifier: 2.32.0
+        version: 2.32.0(bufferutil@4.2.0)(typescript@7.0.2)(utf-8-validate@6.1.0)
     devDependencies:
       '@creit.tech/stellar-wallets-kit':
         specifier: 2.8.0

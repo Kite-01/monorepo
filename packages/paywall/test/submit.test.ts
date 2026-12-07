@@ -4,6 +4,10 @@ import {
   encodePaymentRequiredHeader,
   encodePaymentResponseHeader,
 } from "@x402/core/http";
+import {
+  declarePaymentIdentifierExtension,
+  extractPaymentIdentifier,
+} from "@x402/extensions/payment-identifier";
 import { submit } from "../src/wallets/submit";
 import { base, required } from "./fixtures";
 
@@ -70,11 +74,35 @@ describe("submit", () => {
         new Response("paid", { headers: { "PAYMENT-RESPONSE": settled } }),
       );
 
-    const result = await submit(options(fetch));
+    const declaredPaymentIdentifier = declarePaymentIdentifierExtension();
+    const paymentRequired = {
+      ...required([base]),
+      extensions: { "payment-identifier": declaredPaymentIdentifier },
+    };
+    const result = await submit({
+      ...options(fetch),
+      required: paymentRequired,
+    });
 
     expect(result.kind).toBe("paid");
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(fetch.mock.calls[0]![1]).toEqual(fetch.mock.calls[1]![1]);
+
+    const firstInit = fetch.mock.calls[0]![1] as RequestInit;
+    const firstPayment = decodePaymentSignatureHeader(
+      (firstInit.headers as Record<string, string>)["PAYMENT-SIGNATURE"]!,
+    );
+    const paymentId = extractPaymentIdentifier(firstPayment);
+    expect(paymentId).toMatch(/^pay_[a-f0-9]{32}$/);
+    expect(paymentRequired.extensions["payment-identifier"]).toEqual(
+      declaredPaymentIdentifier,
+    );
+
+    const secondInit = fetch.mock.calls[1]![1] as RequestInit;
+    const secondPayment = decodePaymentSignatureHeader(
+      (secondInit.headers as Record<string, string>)["PAYMENT-SIGNATURE"]!,
+    );
+    expect(extractPaymentIdentifier(secondPayment)).toBe(paymentId);
   });
 
   it("gives up waiting after its attempts", async () => {
