@@ -297,9 +297,7 @@ describe("paywall page", () => {
     click(root, "Base Sepolia");
     await settle();
 
-    expect(root.querySelectorAll(".row")[2]!.textContent).toBe(
-      "BalanceUnavailable",
-    );
+    expect(root.querySelectorAll(".row")[2]!.textContent).toBe("BalanceN/A");
   });
 
   it("shows the wallet's icon, and keeps Back while paying, disabled", async () => {
