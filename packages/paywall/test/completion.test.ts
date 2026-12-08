@@ -49,6 +49,27 @@ describe("payment complete page", () => {
     expect(html).not.toContain('id="countdown"');
   });
 
+  it("skips fields that aren't available", () => {
+    const html = paymentComplete({
+      transaction: receipt.transaction,
+    });
+
+    expect(html).toContain("<h1>Payment complete</h1>");
+    expect(html).toContain("<dt>Transaction</dt>");
+    expect(html).not.toContain("Amount paid");
+    expect(html).not.toContain("<dt>Title</dt>");
+    expect(html).not.toContain("Unavailable");
+  });
+
+  it("renders the bare confirmation when nothing else is known", () => {
+    const html = paymentComplete({});
+
+    expect(html).toContain("<h1>Payment complete</h1>");
+    expect(html).not.toContain("Amount paid");
+    expect(html).not.toContain('<dl class="details">');
+    expect(html).not.toContain("Continue to app");
+  });
+
   it("preserves whether the return URL has an explicit root slash", () => {
     const bareOrigin = paymentComplete({
       ...receipt,

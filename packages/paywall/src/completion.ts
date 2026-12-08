@@ -2,19 +2,19 @@ import { icons, kiteMark } from "./browser/icons";
 import { version } from "../package.json";
 
 export type PaymentCompleteOptions = {
-  title: string;
-  amount: string;
-  quote: string;
-  network: {
-    name: string;
+  title?: string;
+  amount?: string;
+  quote?: string;
+  network?: {
+    name?: string;
     icon?: string;
   };
-  payer: {
+  payer?: {
     address?: string;
     explorerUrl?: string;
   };
-  transaction: {
-    hash: string;
+  transaction?: {
+    hash?: string;
     explorerUrl?: string;
   };
   returnUrl?: string | null;
@@ -145,7 +145,45 @@ const styles = (assets: string) => `
 
 export const paymentComplete = (options: PaymentCompleteOptions) => {
   const returnUrl = webUrl(options.returnUrl);
-  const icon = imageUrl(options.network.icon);
+  const icon = imageUrl(options.network?.icon);
+  const present = (value?: string) => value?.trim() || undefined;
+  const title = present(options.title);
+  const amount = present(options.amount);
+  const quote = present(options.quote);
+  const network = present(options.network?.name);
+  const payer = present(options.payer?.address);
+  const transaction = present(options.transaction?.hash);
+  const paid =
+    amount || quote
+      ? `
+            <div class="paid">
+              <span class="label">Amount paid</span>
+              <span class="amount">
+                ${amount ? `<strong>${escapeHtml(amount)}</strong>` : ""}
+                ${quote ? `<span>${escapeHtml(quote)}</span>` : ""}
+              </span>
+            </div>`
+      : "";
+  const rows = [
+    title
+      ? `<div class="detail"><dt>Title</dt><dd class="value">${escapeHtml(title)}</dd></div>`
+      : "",
+    network
+      ? `<div class="detail"><dt>Network</dt><dd>${icon ? `<img class="network-icon" src="${escapeHtml(icon)}" alt="">` : ""}${escapeHtml(network)}</dd></div>`
+      : "",
+    payer
+      ? `<div class="detail"><dt>Payer</dt><dd>${explorerValue(payer, options.payer?.explorerUrl)}</dd></div>`
+      : "",
+    transaction
+      ? `<div class="detail"><dt>Transaction</dt><dd>${explorerValue(transaction, options.transaction?.explorerUrl)}</dd></div>`
+      : "",
+  ].filter(Boolean);
+  const details = rows.length
+    ? `
+            <dl class="details">
+              ${rows.join("\n              ")}
+            </dl>`
+    : "";
   const assets = `https://cdn.jsdelivr.net/npm/@kite-01/paywall@${version}/dist/browser/fonts`;
   const countdown = returnUrl
     ? `
@@ -193,23 +231,8 @@ export const paymentComplete = (options: PaymentCompleteOptions) => {
             
             <h1>Payment complete</h1>
 
-            <div class="paid">
-              <span class="label">Amount paid</span>
-              <span class="amount">
-                <strong>${escapeHtml(options.amount)}</strong>
-                <span>${escapeHtml(options.quote)}</span>
-              </span>
-            </div>
-            
-            <dl class="details">
-              <div class="detail"><dt>Title</dt><dd class="value">${escapeHtml(options.title)}</dd></div>
-              <div class="detail">
-                <dt>Network</dt>
-                <dd>${icon ? `<img class="network-icon" src="${escapeHtml(icon)}" alt="">` : ""}${escapeHtml(options.network.name)}</dd>
-              </div>
-              <div class="detail"><dt>Payer</dt><dd>${explorerValue(options.payer.address, options.payer.explorerUrl)}</dd></div>
-              <div class="detail"><dt>Transaction</dt><dd>${explorerValue(options.transaction.hash, options.transaction.explorerUrl)}</dd></div>
-            </dl>
+            ${paid}
+            ${details}
 
             ${countdown}
           </section>

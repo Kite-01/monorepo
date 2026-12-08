@@ -10,8 +10,9 @@ import {
   type PaymentRequirements,
 } from "@x402/core/types";
 import { canPay, familyNames, familyOf, loadFamily } from "./families";
+import { submit, submitSignature, type Submitted } from "../wallets/submit";
+import { decodePaymentSignatureHeader } from "@x402/core/http";
 import { WalletError, type Wallet } from "./wallet";
-import { submit, type Submitted } from "../wallets/submit";
 import { type PaywallConfig } from "../types";
 import { icons, kiteMark } from "./icons";
 import { styles } from "./styles";
@@ -20,6 +21,7 @@ type Balance = bigint | null | "loading";
 
 type State =
   | { step: "choose"; connecting?: PaymentRequirements }
+  | { step: "settling"; accepted: PaymentRequirements }
   | { step: "review"; accepted: PaymentRequirements; wallet: Wallet }
   | {
       step: "paying";
@@ -128,10 +130,64 @@ export const showPaid = async (
 
 export const mount = (options: AppOptions) => {
   const { root, config, url } = options;
+
   const assets = options.assets ?? "";
   let required = options.paymentRequired;
-  let state: State = { step: "choose" };
+
   let error: string | null = required.error ?? null;
+  let state: State = {
+    step: "choose",
+  };
+
+  const pendingKey = `kite-paywall-pending:${url}`;
+  let pendingSignature: string | null = null;
+
+  const storedSignature = () => {
+    try {
+      return globalThis.sessionStorage?.getItem(pendingKey) ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  const rememberSignature = (signature: string) => {
+    pendingSignature = signature;
+    try {
+      globalThis.sessionStorage?.setItem(pendingKey, signature);
+    } catch {
+      return;
+    }
+  };
+
+  const forgetSignature = () => {
+    pendingSignature = null;
+    try {
+      globalThis.sessionStorage?.removeItem(pendingKey);
+    } catch {
+      return;
+    }
+  };
+
+  const pendingAccepted = (signature: string) => {
+    try {
+      const payment = decodePaymentSignatureHeader(signature);
+      if (payment.x402Version !== 2 || !payment.accepted) {
+        return null;
+      }
+
+      if (
+        payment.resource?.url &&
+        required.resource?.url &&
+        payment.resource.url !== required.resource.url
+      ) {
+        return null;
+      }
+
+      return payment.accepted;
+    } catch {
+      return null;
+    }
+  };
 
   const open = options.open ?? ((href: string) => location.replace(href));
   const replaceDocument =
@@ -194,7 +250,9 @@ export const mount = (options: AppOptions) => {
         () => balances.set(wallet, null),
       )
       .finally(() => {
-        if (state.step !== "choose" && state.wallet === wallet) render();
+        if ("wallet" in state && state.wallet === wallet) {
+          render();
+        }
       });
   };
 
@@ -217,6 +275,7 @@ export const mount = (options: AppOptions) => {
 
   const finish = async (result: Submitted) => {
     if (result.kind === "refused") {
+      forgetSignature();
       required = result.required;
       set(
         { step: "choose" },
@@ -238,12 +297,15 @@ export const mount = (options: AppOptions) => {
     if (result.kind === "failed") {
       set(
         { step: "choose" },
-        `The server answered ${result.response.status}. Try again.`,
+        pendingSignature
+          ? `The server answered ${result.response.status}. Reload this page to retry settling; don't pay again.`
+          : `The server answered ${result.response.status}. Try again.`,
       );
 
       return;
     }
 
+    forgetSignature();
     await showPaid(result.response, {
       replaceDocument,
       open,
@@ -281,10 +343,38 @@ export const mount = (options: AppOptions) => {
           required,
           accepted,
           payload,
+          onSignature: rememberSignature,
         }),
       );
     } catch (caught) {
-      set({ step: "review", accepted, wallet }, messageOf(caught));
+      if (pendingSignature) {
+        set(
+          { step: "choose" },
+          "The payment is still settling. Reload this page in a minute; don't pay again.",
+        );
+      } else {
+        set({ step: "review", accepted, wallet }, messageOf(caught));
+      }
+    }
+  };
+
+  const resumePending = async (signature: string) => {
+    const accepted = pendingAccepted(signature);
+    if (!accepted) {
+      forgetSignature();
+      return;
+    }
+
+    pendingSignature = signature;
+    set({ step: "settling", accepted });
+
+    try {
+      await finish(await submitSignature({ url, signature }));
+    } catch {
+      set(
+        { step: "choose" },
+        "The payment is still settling. Reload this page in a minute; don't pay again.",
+      );
     }
   };
 
@@ -577,7 +667,7 @@ export const mount = (options: AppOptions) => {
               icon: chainIcon(accepted.network, "icon"),
               title: networkDisplay(accepted.network, config).name,
               busy: connecting === accepted,
-              disabled: !!connecting,
+              disabled: !!connecting || !!pendingSignature,
               onclick: () => connect(accepted),
             }),
           ),
@@ -621,7 +711,7 @@ export const mount = (options: AppOptions) => {
                 {
                   className: "suggestion",
                   type: "button",
-                  disabled: !!connecting,
+                  disabled: !!connecting || !!pendingSignature,
                   onclick: () => connect(accepted),
                 },
                 chainIcon(accepted.network, "icon"),
@@ -784,6 +874,62 @@ export const mount = (options: AppOptions) => {
       ];
     }
 
+    if (state.step === "settling") {
+      const display = networkDisplay(state.accepted.network, config);
+      const amount = chainAmount(state.accepted, display);
+
+      return [
+        sheetHeader("Review", () => {}, true),
+        h(
+          "div",
+          { className: "rows" },
+          h(
+            "div",
+            { className: "row" },
+            h("span", { className: "label" }, "Network"),
+            h(
+              "span",
+              { className: "value" },
+              display.icon &&
+                h("img", {
+                  src: display.icon,
+                  alt: "",
+                  onerror: (event: Event) =>
+                    (event.target as HTMLElement).remove(),
+                }),
+              display.name,
+            ),
+          ),
+          (amount || price) &&
+            h(
+              "div",
+              { className: "due" },
+              h("span", { className: "label" }, "Pay"),
+              h(
+                "span",
+                { className: "amount" },
+                h("strong", {}, amount ?? price),
+                amount && price && h("span", {}, `≈${price}`),
+              ),
+            ),
+        ),
+        h(
+          "div",
+          { className: "actions" },
+          h(
+            "button",
+            {
+              className: "primary",
+              type: "button",
+              disabled: true,
+              "aria-label": "Settling the payment",
+            },
+            markup(icons.loader, "spin"),
+          ),
+        ),
+      ];
+    }
+
     return [
       sheetHeader("Review", () => {}, true),
       review(state.accepted, state.wallet),
@@ -834,4 +980,9 @@ export const mount = (options: AppOptions) => {
   };
 
   render();
+
+  const signature = storedSignature();
+  if (signature) {
+    void resumePending(signature);
+  }
 };

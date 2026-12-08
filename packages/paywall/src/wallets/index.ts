@@ -1,4 +1,10 @@
-export { submit, type Submitted, type SubmitOptions } from "./submit";
+export {
+  submit,
+  submitSignature,
+  type Submitted,
+  type SubmitOptions,
+  type SubmitSignatureOptions,
+} from "./submit";
 export { nearWallet, ftBalance, type NearSigner } from "./near";
 export { stellarWallet, tokenBalance } from "./stellar";
 export { WalletError, type Wallet } from "./wallet";
