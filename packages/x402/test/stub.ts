@@ -174,7 +174,7 @@ export const stubKite = () => {
 
         // Kite only answers a settled transfer again for the payment it took
         if (prior && prior.signed !== signed) {
-          return { data: { success: false, errorReason: "invalid_payload" } };
+          throw conflict("Transfer already has a reserved x402 authorization");
         }
 
         if (!prior) {

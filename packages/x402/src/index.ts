@@ -394,15 +394,22 @@ export const x402 = (options: X402Options) => {
       return undefined;
     }
 
-    const { data: result } = await kite.x402.settle({
-      body: {
-        x402Version: payment.x402Version,
-        paymentPayload: payment,
-        paymentRequirements: payment.accepted,
-      },
-    });
+    const result = await kite.x402
+      .settle({
+        body: {
+          x402Version: payment.x402Version,
+          paymentPayload: payment,
+          paymentRequirements: payment.accepted,
+        },
+      })
+      .then(({ data }) => data)
+      .catch((error) => {
+        if (error instanceof KiteError && error.status === 409)
+          return undefined;
+        throw error;
+      });
 
-    if (!result.success) return undefined;
+    if (!result?.success) return undefined;
 
     return {
       headers: {
