@@ -11942,25 +11942,32 @@
                     ],
                     "properties": {
                       "url": {
-                        "format": "uri",
+                        "pattern": "^https?://",
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       "description": {
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       "serviceName": {
+                        "maxLength": 32,
                         "type": "string"
                       },
                       "tags": {
+                        "maxItems": 5,
                         "type": "array",
                         "items": {
+                          "maxLength": 32,
                           "type": "string"
                         }
                       },
                       "iconUrl": {
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       "accepts": {
+                        "maxItems": 20,
                         "type": "array",
                         "items": {}
                       },
@@ -12025,25 +12032,32 @@
                     ],
                     "properties": {
                       "url": {
-                        "format": "uri",
+                        "pattern": "^https?://",
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       "description": {
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       "serviceName": {
+                        "maxLength": 32,
                         "type": "string"
                       },
                       "tags": {
+                        "maxItems": 5,
                         "type": "array",
                         "items": {
+                          "maxLength": 32,
                           "type": "string"
                         }
                       },
                       "iconUrl": {
+                        "maxLength": 2048,
                         "type": "string"
                       },
                       "accepts": {
+                        "maxItems": 20,
                         "type": "array",
                         "items": {}
                       },
