@@ -3,4 +3,4 @@
 "@kite-01/mcp": minor
 ---
 
-NEAR Intents: `nearIntentsChainId` on apps, `checkout.intentsTokens` and `checkout.openIntents`, and the `NearIntents` provider.
+NEAR Intents: `nearIntentsChainId` on apps, `checkout.intentsTokens` and `checkout.openIntents`, the `NearIntents` provider, and a chain `icon` the root key can set.

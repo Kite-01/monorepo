@@ -343,6 +343,7 @@
           "id",
           "isActive",
           "caip2Id",
+          "icon",
           "deletedAt",
           "createdAt",
           "updatedAt"
@@ -357,6 +358,12 @@
           },
           "caip2Id": {
             "type": "string"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "deletedAt": {
             "format": "date-time",
@@ -487,6 +494,7 @@
           "id",
           "isActive",
           "caip2Id",
+          "icon",
           "deletedAt",
           "createdAt",
           "updatedAt",
@@ -506,6 +514,12 @@
           },
           "caip2Id": {
             "type": "string"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "deletedAt": {
             "format": "date-time",
@@ -7909,7 +7923,7 @@
         "tags": [
           "Chains"
         ],
-        "summary": "Turn a chain on or off, or its x402",
+        "summary": "Turn a chain or its x402 on or off, or set its icon",
         "parameters": [
           {
             "name": "id",
@@ -7933,6 +7947,15 @@
                   },
                   "x402Enabled": {
                     "type": "boolean"
+                  },
+                  "icon": {
+                    "format": "uri",
+                    "pattern": "^https?://",
+                    "maxLength": 2048,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 }
               }
