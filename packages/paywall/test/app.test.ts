@@ -538,7 +538,7 @@ describe("paywall page", () => {
     expect(buttons(root).some((b) => b.textContent === "Pay")).toBe(true);
   });
 
-  it("keeps a settling payment for the reload and offers no second payment", async () => {
+  it("stays on the settling step while the payment confirms", async () => {
     vi.useFakeTimers();
     try {
       const fetch = vi.fn(async () => pendingResponse());
@@ -557,21 +557,38 @@ describe("paywall page", () => {
 
       click(root, "Pay");
       await flushMicrotasks();
-      await vi.advanceTimersByTimeAsync(20_000);
 
-      expect(fetch).toHaveBeenCalledTimes(10);
-      expect(root.querySelector(".error")?.textContent).toContain(
-        "still settling",
-      );
-      const option = root.querySelector<HTMLButtonElement>(".option")!;
-      expect(option.disabled).toBe(true);
+      // the first send, then the first confirmation poll
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(root.textContent).toContain("Settling..");
+      expect(root.querySelector(".toast")?.textContent).toBe("Settling..");
+      expect(root.textContent).not.toContain("3/3");
+      expect(root.querySelector(".option")).toBeNull();
+      // the review fields stay put while it settles
+      expect(root.textContent).toContain("Test wallet");
+      expect(root.textContent).toContain("0.5 USDC");
+
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(fetch).toHaveBeenCalledTimes(5);
 
       const stored = globalThis.sessionStorage.getItem(
         `kite-paywall-pending:${url}`,
       );
 
       expect(stored).toBeTruthy();
-      expect(decodePaymentSignatureHeader(stored!).accepted).toEqual(base);
+      const pending = JSON.parse(stored!) as {
+        signature: string;
+        wallet?: { name: string };
+      };
+      expect(decodePaymentSignatureHeader(pending.signature).accepted).toEqual(
+        base,
+      );
+      expect(pending.wallet?.name).toBe("Test wallet");
+
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+
+      expect(root.textContent).toContain("Still settling");
+      expect(root.textContent).toContain("Test wallet");
     } finally {
       vi.useRealTimers();
     }
@@ -605,7 +622,13 @@ describe("paywall page", () => {
 
       globalThis.sessionStorage.setItem(
         `kite-paywall-pending:${url}`,
-        signature,
+        JSON.stringify({
+          signature,
+          wallet: {
+            name: "Test wallet",
+            address: "0x2222222222222222222222222222222222222222",
+          },
+        }),
       );
 
       mount({
@@ -621,8 +644,13 @@ describe("paywall page", () => {
       expect(fetch).toHaveBeenCalledTimes(1);
       expect(wallet.pay).not.toHaveBeenCalled();
       expect(connect).not.toHaveBeenCalled();
+      expect(root.textContent).toContain("Settling..");
+      // the wallet saved with the signature survives the reload; its
+      // balance can't be re-read, so that row is omitted rather than stale
+      expect(root.textContent).toContain("Test wallet");
+      expect(root.textContent).not.toContain("N/A");
 
-      await vi.advanceTimersByTimeAsync(2_000);
+      await vi.advanceTimersByTimeAsync(5_000);
       await flushMicrotasks();
 
       expect(replaceDocument).toHaveBeenCalledWith("<h1>The article</h1>");

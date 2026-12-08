@@ -19,9 +19,21 @@ import { styles } from "./styles";
 
 type Balance = bigint | null | "loading";
 
+type WalletSummary = {
+  name: string;
+  address: string;
+  icon?: string;
+  balance?: Balance;
+};
+
 type State =
   | { step: "choose"; connecting?: PaymentRequirements }
-  | { step: "settling"; accepted: PaymentRequirements }
+  | {
+      step: "settling";
+      accepted: PaymentRequirements;
+      waiting: boolean;
+      wallet?: WalletSummary;
+    }
   | { step: "review"; accepted: PaymentRequirements; wallet: Wallet }
   | {
       step: "paying";
@@ -142,18 +154,56 @@ export const mount = (options: AppOptions) => {
   const pendingKey = `kite-paywall-pending:${url}`;
   let pendingSignature: string | null = null;
 
-  const storedSignature = () => {
+  const storedPending = () => {
+    let raw: string | null = null;
+
     try {
-      return globalThis.sessionStorage?.getItem(pendingKey) ?? null;
+      raw = globalThis.sessionStorage?.getItem(pendingKey) ?? null;
     } catch {
       return null;
     }
+
+    if (!raw) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as {
+        signature?: unknown;
+        wallet?: WalletSummary;
+      };
+
+      if (typeof parsed?.signature === "string") {
+        return {
+          signature: parsed.signature,
+          wallet: parsed.wallet,
+        };
+      }
+    } catch {
+      // a bare signature from an older page
+    }
+
+    return { signature: raw };
   };
 
-  const rememberSignature = (signature: string) => {
+  const rememberSignature = (signature: string, wallet?: WalletSummary) => {
     pendingSignature = signature;
     try {
-      globalThis.sessionStorage?.setItem(pendingKey, signature);
+      globalThis.sessionStorage?.setItem(
+        pendingKey,
+        JSON.stringify(
+          wallet
+            ? {
+                signature,
+                wallet: {
+                  name: wallet.name,
+                  address: wallet.address,
+                  icon: wallet.icon,
+                },
+              }
+            : { signature },
+        ),
+      );
     } catch {
       return;
     }
@@ -250,7 +300,10 @@ export const mount = (options: AppOptions) => {
         () => balances.set(wallet, null),
       )
       .finally(() => {
-        if ("wallet" in state && state.wallet === wallet) {
+        if (
+          (state.step === "review" || state.step === "paying") &&
+          state.wallet === wallet
+        ) {
           render();
         }
       });
@@ -273,43 +326,71 @@ export const mount = (options: AppOptions) => {
     }
   };
 
-  const finish = async (result: Submitted) => {
-    if (result.kind === "refused") {
-      forgetSignature();
-      required = result.required;
-      set(
-        { step: "choose" },
-        required.error ?? "The payment was refused. Try again.",
-      );
+  const wait = (ms: number) => {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  };
 
-      return;
+  const signatureDeadline = (signature: string) => {
+    const cap = Date.now() + 10 * 60_000;
+
+    try {
+      const payment = decodePaymentSignatureHeader(signature) as {
+        payload?: {
+          authorization?: {
+            validBefore?: string;
+          };
+        };
+      };
+
+      const validBefore = Number(payment.payload?.authorization?.validBefore);
+      return Number.isFinite(validBefore) && validBefore > 0
+        ? Math.min(validBefore * 1000, cap)
+        : cap;
+    } catch {
+      return cap;
     }
+  };
 
-    if (result.kind === "pending") {
-      set(
-        { step: "choose" },
-        "The payment is still settling. Reload this page in a minute; don't pay again.",
-      );
+  const settleSignature = async (
+    signature: string,
+    accepted: PaymentRequirements,
+    wallet?: WalletSummary,
+  ) => {
+    const deadline = signatureDeadline(signature);
+    set({ step: "settling", accepted, waiting: true, wallet });
 
-      return;
+    for (;;) {
+      let result: Submitted | null = null;
+
+      try {
+        result = await submitSignature({ url, signature, attempts: 1 });
+      } catch {
+        result = null;
+      }
+
+      if (result?.kind === "paid") {
+        forgetSignature();
+        await showPaid(result.response, { replaceDocument, open });
+        return;
+      }
+
+      if (result?.kind === "refused") {
+        forgetSignature();
+        required = result.required;
+        set(
+          { step: "choose" },
+          required.error ?? "The payment was refused. Try again.",
+        );
+        return;
+      }
+
+      if (Date.now() >= deadline) {
+        set({ step: "settling", accepted, waiting: false, wallet });
+        return;
+      }
+
+      await wait(5_000);
     }
-
-    if (result.kind === "failed") {
-      set(
-        { step: "choose" },
-        pendingSignature
-          ? `The server answered ${result.response.status}. Reload this page to retry settling; don't pay again.`
-          : `The server answered ${result.response.status}. Try again.`,
-      );
-
-      return;
-    }
-
-    forgetSignature();
-    await showPaid(result.response, {
-      replaceDocument,
-      open,
-    });
   };
 
   const pay = async (accepted: PaymentRequirements, wallet: Wallet) => {
@@ -317,7 +398,7 @@ export const mount = (options: AppOptions) => {
       step: "paying",
       accepted,
       wallet,
-      status: "Confirm the payment in your wallet",
+      status: "Confirming in your wallet",
     });
 
     let payload: Record<string, unknown>;
@@ -333,32 +414,60 @@ export const mount = (options: AppOptions) => {
       step: "paying",
       accepted,
       wallet,
-      status: "Settling the payment",
+      status: "Sending your payment",
     });
 
+    const summary: WalletSummary = {
+      name: wallet.name,
+      address: wallet.address,
+      icon: wallet.icon,
+      balance: balances.get(wallet),
+    };
+
     try {
-      await finish(
-        await submit({
-          url,
-          required,
-          accepted,
-          payload,
-          onSignature: rememberSignature,
-        }),
-      );
-    } catch (caught) {
-      if (pendingSignature) {
+      const result = await submit({
+        url,
+        required,
+        accepted,
+        payload,
+        attempts: 1,
+        onSignature: (encoded) => rememberSignature(encoded, summary),
+      });
+
+      if (result.kind === "paid") {
+        forgetSignature();
+        await showPaid(result.response, { replaceDocument, open });
+        return;
+      }
+
+      if (result.kind === "refused") {
+        forgetSignature();
+        required = result.required;
         set(
           { step: "choose" },
-          "The payment is still settling. Reload this page in a minute; don't pay again.",
+          required.error ?? "The payment was refused. Try again.",
         );
+        return;
+      }
+
+      if (pendingSignature) {
+        await settleSignature(pendingSignature, accepted, summary);
+      } else {
+        set(
+          { step: "review", accepted, wallet },
+          "The payment couldn't be sent. Try again.",
+        );
+      }
+    } catch (caught) {
+      if (pendingSignature) {
+        await settleSignature(pendingSignature, accepted, summary);
       } else {
         set({ step: "review", accepted, wallet }, messageOf(caught));
       }
     }
   };
 
-  const resumePending = async (signature: string) => {
+  const resumePending = async (signature: string, wallet?: WalletSummary) => {
     const accepted = pendingAccepted(signature);
     if (!accepted) {
       forgetSignature();
@@ -366,16 +475,7 @@ export const mount = (options: AppOptions) => {
     }
 
     pendingSignature = signature;
-    set({ step: "settling", accepted });
-
-    try {
-      await finish(await submitSignature({ url, signature }));
-    } catch {
-      set(
-        { step: "choose" },
-        "The payment is still settling. Reload this page in a minute; don't pay again.",
-      );
-    }
+    await settleSignature(signature, accepted, wallet);
   };
 
   const chainIcon = (network: string, className: string) => {
@@ -465,8 +565,10 @@ export const mount = (options: AppOptions) => {
     );
   };
 
-  const balanceText = (accepted: PaymentRequirements, wallet: Wallet) => {
-    const balance = balances.get(wallet);
+  const balanceText = (
+    accepted: PaymentRequirements,
+    balance: Balance | undefined,
+  ) => {
     if (balance === "loading") return markup(icons.loader, "spin");
     if (balance === null || balance === undefined) return "N/A";
 
@@ -488,7 +590,7 @@ export const mount = (options: AppOptions) => {
       : null;
   };
 
-  const walletIcon = (wallet: Wallet) => {
+  const walletIcon = (wallet: { icon?: string }) => {
     if (!wallet.icon) {
       return null;
     }
@@ -506,24 +608,32 @@ export const mount = (options: AppOptions) => {
     return img;
   };
 
-  const review = (accepted: PaymentRequirements, wallet: Wallet) => {
+  const summaryOf = (wallet: Wallet): WalletSummary => ({
+    name: wallet.name,
+    address: wallet.address,
+    icon: wallet.icon,
+    balance: balances.get(wallet),
+  });
+
+  const review = (accepted: PaymentRequirements, wallet?: WalletSummary) => {
     const display = networkDisplay(accepted.network, config);
     const amount = chainAmount(accepted, display);
 
     return h(
       "div",
       { className: "rows" },
-      h(
-        "div",
-        { className: "row" },
-        h("span", { className: "label" }, "Wallet"),
+      wallet &&
         h(
-          "span",
-          { className: "value", title: wallet.address },
-          walletIcon(wallet),
-          `${wallet.name} · ${shortAddress(wallet.address)}`,
+          "div",
+          { className: "row" },
+          h("span", { className: "label" }, "Wallet"),
+          h(
+            "span",
+            { className: "value", title: wallet.address },
+            walletIcon(wallet),
+            `${wallet.name} · ${shortAddress(wallet.address)}`,
+          ),
         ),
-      ),
       h(
         "div",
         { className: "row" },
@@ -540,12 +650,17 @@ export const mount = (options: AppOptions) => {
           display.name,
         ),
       ),
-      h(
-        "div",
-        { className: "row" },
-        h("span", { className: "label" }, "Balance"),
-        h("span", { className: "value" }, balanceText(accepted, wallet)),
-      ),
+      wallet?.balance !== undefined &&
+        h(
+          "div",
+          { className: "row" },
+          h("span", { className: "label" }, "Balance"),
+          h(
+            "span",
+            { className: "value" },
+            balanceText(accepted, wallet.balance),
+          ),
+        ),
       (amount || price) &&
         h(
           "div",
@@ -848,7 +963,7 @@ export const mount = (options: AppOptions) => {
 
       return [
         sheetHeader("Review", () => set({ step: "choose" })),
-        review(accepted, wallet),
+        review(accepted, summaryOf(wallet)),
         errorNote(),
         lacking &&
           h(
@@ -875,44 +990,13 @@ export const mount = (options: AppOptions) => {
     }
 
     if (state.step === "settling") {
-      const display = networkDisplay(state.accepted.network, config);
-      const amount = chainAmount(state.accepted, display);
+      const label = state.waiting
+        ? "Waiting for confirmation"
+        : "Still settling";
 
       return [
         sheetHeader("Review", () => {}, true),
-        h(
-          "div",
-          { className: "rows" },
-          h(
-            "div",
-            { className: "row" },
-            h("span", { className: "label" }, "Network"),
-            h(
-              "span",
-              { className: "value" },
-              display.icon &&
-                h("img", {
-                  src: display.icon,
-                  alt: "",
-                  onerror: (event: Event) =>
-                    (event.target as HTMLElement).remove(),
-                }),
-              display.name,
-            ),
-          ),
-          (amount || price) &&
-            h(
-              "div",
-              { className: "due" },
-              h("span", { className: "label" }, "Pay"),
-              h(
-                "span",
-                { className: "amount" },
-                h("strong", {}, amount ?? price),
-                amount && price && h("span", {}, `≈${price}`),
-              ),
-            ),
-        ),
+        review(state.accepted, state.wallet),
         h(
           "div",
           { className: "actions" },
@@ -922,9 +1006,9 @@ export const mount = (options: AppOptions) => {
               className: "primary",
               type: "button",
               disabled: true,
-              "aria-label": "Settling the payment",
+              "aria-label": label,
             },
-            markup(icons.loader, "spin"),
+            markup(icons.loader, state.waiting ? "spin" : ""),
           ),
         ),
       ];
@@ -932,7 +1016,7 @@ export const mount = (options: AppOptions) => {
 
     return [
       sheetHeader("Review", () => {}, true),
-      review(state.accepted, state.wallet),
+      review(state.accepted, summaryOf(state.wallet)),
       h(
         "div",
         { className: "actions" },
@@ -951,6 +1035,22 @@ export const mount = (options: AppOptions) => {
   };
 
   const render = () => {
+    const toast =
+      state.step === "settling"
+        ? h(
+            "div",
+            { className: "toast", role: "status" },
+            markup(icons.loader, state.waiting ? "spin" : ""),
+            h(
+              "span",
+              {},
+              state.waiting
+                ? "Settling...hang tight!"
+                : "Still settling, reload to check",
+            ),
+          )
+        : null;
+
     root.replaceChildren(
       h(
         "div",
@@ -975,14 +1075,15 @@ export const mount = (options: AppOptions) => {
             h("strong", {}, markup(kiteMark), "Kite"),
           ),
         ),
+        toast,
       ),
     );
   };
 
   render();
 
-  const signature = storedSignature();
-  if (signature) {
-    void resumePending(signature);
+  const pending = storedPending();
+  if (pending) {
+    void resumePending(pending.signature, pending.wallet);
   }
 };
