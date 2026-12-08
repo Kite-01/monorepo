@@ -81,6 +81,8 @@ export const stubKite = () => {
       x402PaymentId: string | null;
       x402Payer: string;
       x402BlockchainHash: string;
+      x402SettledAt: string;
+      signed: string;
     }
   >();
 
@@ -167,11 +169,23 @@ export const stubKite = () => {
       verify: vi.fn(async () => ({ data: { isValid: true } })),
       settle: vi.fn(async ({ body }): Promise<{ data: object }> => {
         const id = body.paymentRequirements.payTo.replace(/^pay-/, "");
-        settled.set(id, {
-          x402PaymentId: extractPaymentIdentifier(body.paymentPayload),
-          x402Payer: "payer",
-          x402BlockchainHash: "0xhash",
-        });
+        const signed = JSON.stringify(body.paymentPayload.payload);
+        const prior = settled.get(id);
+
+        // Kite only answers a settled transfer again for the payment it took
+        if (prior && prior.signed !== signed) {
+          throw conflict("Transfer already has a reserved x402 authorization");
+        }
+
+        if (!prior) {
+          settled.set(id, {
+            x402PaymentId: extractPaymentIdentifier(body.paymentPayload),
+            x402Payer: "payer",
+            x402BlockchainHash: "0xhash",
+            x402SettledAt: new Date().toISOString(),
+            signed,
+          });
+        }
 
         return {
           data: {

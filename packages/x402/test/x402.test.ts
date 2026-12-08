@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   decodePaymentResponseHeader,
+  decodePaymentSignatureHeader,
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
 import { KiteError } from "@kite-01/sdk";
@@ -165,6 +166,43 @@ describe("x402", () => {
       payer: "payer",
       network: "stellar:testnet",
     });
+    expect(kite.x402.settle).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses a retry with the same payment id but another payment", async () => {
+    const handle = x402(options);
+    const signature = paymentFor(
+      await unpaid(handle),
+      "stellar:testnet",
+      "pay_1234567890123456",
+    );
+
+    expect((await paid(handle, signature)).headers).toBeDefined();
+    const forged = decodePaymentSignatureHeader(signature);
+    forged.payload = { transaction: "forged" };
+    const retry = await paid(handle, encodePaymentSignatureHeader(forged));
+
+    expect(offersOf(retry.response!).error).toBe(
+      "This payment has already been used",
+    );
+  });
+
+  it("refuses a retry long after paying", async () => {
+    const handle = x402(options);
+    const signature = paymentFor(
+      await unpaid(handle),
+      "stellar:testnet",
+      "pay_1234567890123456",
+    );
+
+    expect((await paid(handle, signature)).headers).toBeDefined();
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 6 * 60_000);
+    const retry = await paid(handle, signature);
+    vi.restoreAllMocks();
+
+    expect(offersOf(retry.response!).error).toBe(
+      "This payment has already been used",
+    );
     expect(kite.x402.settle).toHaveBeenCalledOnce();
   });
 
