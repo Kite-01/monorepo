@@ -1,5 +1,11 @@
 # @kite-01/paywall
 
+## 0.4.6
+
+### Patch Changes
+
+- 4d5a898: The Pay button shows only a spinner while the payment is in flight, and a toast announcing that the payment is settling appears once it reaches the waiting stage. A payment that is still settling keeps polling on the review screen instead of bouncing back to the chain list with an error. Reloading also resumes it from session storage.
+
 ## 0.4.5
 
 ### Patch Changes
