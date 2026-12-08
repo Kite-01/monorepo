@@ -97,6 +97,7 @@ type Offer = {
 };
 
 const RestMs = 60_000; // a chain whose quote Kite refuses sits out this long before it's priced again
+const RetryMs = 5 * 60_000; // how long after paying a request can be retried with the same payment id
 
 const json = (status: number, body: unknown, headers: HeadersInit = {}) => {
   const response = new Response(JSON.stringify(body), {
@@ -375,29 +376,41 @@ export const x402 = (options: X402Options) => {
     };
   };
 
-  const paymentIdConflict = (
-    transfer: {
-      x402PaymentId?: string | null;
-      x402Payer?: string | null;
-      x402BlockchainHash?: string | null;
-    },
+  // the same signed payment, retried soon after with its id
+  const retry = async (
+    payment: PaymentPayload,
     paymentId: string | null,
-    network: `${string}:${string}`,
-  ) => {
-    if (paymentId && paymentId === transfer.x402PaymentId) {
-      return {
-        headers: {
-          "PAYMENT-RESPONSE": encodePaymentResponseHeader({
-            success: true,
-            payer: transfer.x402Payer ?? undefined,
-            transaction: transfer.x402BlockchainHash ?? "",
-            network,
-          }),
-        },
-      };
+  ): Promise<X402Result | undefined> => {
+    const transfer = await transferFor(payment.accepted.payTo);
+    const settledAt = transfer?.x402SettledAt
+      ? Date.parse(transfer.x402SettledAt)
+      : NaN;
+
+    if (
+      !paymentId ||
+      paymentId !== transfer?.x402PaymentId ||
+      !(Date.now() - settledAt < RetryMs)
+    ) {
+      return undefined;
     }
 
-    return undefined;
+    const { data: result } = await kite.x402.settle({
+      body: {
+        x402Version: payment.x402Version,
+        paymentPayload: payment,
+        paymentRequirements: payment.accepted,
+      },
+    });
+
+    if (!result.success) return undefined;
+
+    return {
+      headers: {
+        "PAYMENT-RESPONSE": encodePaymentResponseHeader(
+          result as SettleResponse,
+        ),
+      },
+    };
   };
 
   const settle = async (request: Request, payment: PaymentPayload) => {
@@ -414,12 +427,10 @@ export const x402 = (options: X402Options) => {
 
     const paymentId = extractPaymentIdentifier(payment);
     if (await settled.has(transfer.id)) {
-      const current = await transferFor(accepted.payTo);
-      const replay = current
-        ? paymentIdConflict(current, paymentId, accepted.network)
-        : undefined;
-      if (replay) return replay;
-      return challenge(request, "This payment has already been used");
+      return (
+        (await retry(payment, paymentId)) ??
+        challenge(request, "This payment has already been used")
+      );
     }
 
     if (options.requirePaymentId && !paymentId) {
@@ -478,12 +489,10 @@ export const x402 = (options: X402Options) => {
     }
 
     if (await settled.has(transfer.id)) {
-      const current = await transferFor(accepted.payTo);
-      const replay = current
-        ? paymentIdConflict(current, paymentId, accepted.network)
-        : undefined;
-      if (replay) return replay;
-      return challenge(request, "This payment has already been used");
+      return (
+        (await retry(payment, paymentId)) ??
+        challenge(request, "This payment has already been used")
+      );
     }
 
     await settled.add(transfer.id);
