@@ -2,6 +2,8 @@
 import {
   decodePaymentSignatureHeader,
   encodePaymentRequiredHeader,
+  encodePaymentResponseHeader,
+  encodePaymentSignatureHeader,
 } from "@x402/core/http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { base, gno, near, required, stellar } from "./fixtures";
@@ -46,6 +48,25 @@ const settle = async () => {
   }
 };
 
+const flushMicrotasks = async () => {
+  for (let i = 0; i < 30; i++) {
+    await Promise.resolve();
+  }
+};
+
+const pendingResponse = () =>
+  new Response("{}", {
+    status: 402,
+    headers: {
+      "PAYMENT-RESPONSE": encodePaymentResponseHeader({
+        success: false,
+        errorReason: "settlement_pending",
+        transaction: "",
+        network: base.network,
+      }),
+    },
+  });
+
 const buttons = (root: HTMLElement) => [...root.querySelectorAll("button")];
 const click = (root: HTMLElement, text: string) => {
   const button = buttons(root).find((b) => b.textContent?.includes(text));
@@ -59,6 +80,7 @@ beforeEach(() => {
   document.body.innerHTML = "";
   root = document.createElement("div");
   document.body.append(root);
+  globalThis.sessionStorage?.clear();
   vi.clearAllMocks();
 });
 
@@ -514,6 +536,102 @@ describe("paywall page", () => {
       "You declined the payment in your wallet",
     );
     expect(buttons(root).some((b) => b.textContent === "Pay")).toBe(true);
+  });
+
+  it("keeps a settling payment for the reload and offers no second payment", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetch = vi.fn(async () => pendingResponse());
+      vi.stubGlobal("fetch", fetch);
+      const url = "https://blog.test/article";
+
+      mount({
+        root,
+        paymentRequired: required([base]),
+        config,
+        url,
+      });
+
+      click(root, "Base Sepolia");
+      await flushMicrotasks();
+
+      click(root, "Pay");
+      await flushMicrotasks();
+      await vi.advanceTimersByTimeAsync(20_000);
+
+      expect(fetch).toHaveBeenCalledTimes(10);
+      expect(root.querySelector(".error")?.textContent).toContain(
+        "still settling",
+      );
+      const option = root.querySelector<HTMLButtonElement>(".option")!;
+      expect(option.disabled).toBe(true);
+
+      const stored = globalThis.sessionStorage.getItem(
+        `kite-paywall-pending:${url}`,
+      );
+
+      expect(stored).toBeTruthy();
+      expect(decodePaymentSignatureHeader(stored!).accepted).toEqual(base);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("resumes a settling payment after a reload without signing again", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(pendingResponse())
+        .mockResolvedValueOnce(
+          new Response("<h1>The article</h1>", {
+            headers: {
+              "content-type": "text/html",
+            },
+          }),
+        );
+
+      vi.stubGlobal("fetch", fetch);
+      const replaceDocument = vi.fn();
+      const url = "https://blog.test/article";
+      const signature = encodePaymentSignatureHeader({
+        x402Version: 2,
+        resource: required([base]).resource,
+        accepted: base,
+        payload: {
+          signature: "0xsig",
+        },
+      });
+
+      globalThis.sessionStorage.setItem(
+        `kite-paywall-pending:${url}`,
+        signature,
+      );
+
+      mount({
+        root,
+        paymentRequired: required([base]),
+        config,
+        url,
+        replaceDocument,
+      });
+
+      await flushMicrotasks();
+
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(wallet.pay).not.toHaveBeenCalled();
+      expect(connect).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(2_000);
+      await flushMicrotasks();
+
+      expect(replaceDocument).toHaveBeenCalledWith("<h1>The article</h1>");
+      expect(
+        globalThis.sessionStorage.getItem(`kite-paywall-pending:${url}`),
+      ).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

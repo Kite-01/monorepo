@@ -28,6 +28,17 @@ export type SubmitOptions = {
   wait?: (ms: number) => Promise<unknown>;
   attempts?: number;
   intervalMs?: number;
+  /** Called with the encoded payment signature before it's sent, so a pending payment can be resumed without signing again. */
+  onSignature?: (signature: string) => void;
+};
+
+export type SubmitSignatureOptions = {
+  url: string;
+  signature: string;
+  fetch?: typeof fetch;
+  wait?: (ms: number) => Promise<unknown>;
+  attempts?: number;
+  intervalMs?: number;
 };
 
 const NavigationAccept =
@@ -46,27 +57,15 @@ const settlementOf = (response: Response) => {
   }
 };
 
-export const submit = async (options: SubmitOptions): Promise<Submitted> => {
+export const submitSignature = async (
+  options: SubmitSignatureOptions,
+): Promise<Submitted> => {
   const {
     fetch: request = globalThis.fetch.bind(globalThis),
     wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     attempts = 10,
     intervalMs = 2_000,
   } = options;
-
-  const extensions = options.required.extensions
-    ? structuredClone(options.required.extensions)
-    : undefined;
-
-  if (extensions) appendPaymentIdentifierToExtensions(extensions);
-
-  const signature = encodePaymentSignatureHeader({
-    x402Version: 2,
-    resource: options.required.resource,
-    accepted: options.accepted,
-    payload: options.payload,
-    ...(extensions ? { extensions } : {}),
-  });
 
   let settlement: SettleResponse | null = null;
 
@@ -77,7 +76,7 @@ export const submit = async (options: SubmitOptions): Promise<Submitted> => {
 
     const response = await request(options.url, {
       headers: {
-        "PAYMENT-SIGNATURE": signature,
+        "PAYMENT-SIGNATURE": options.signature,
         Accept: NavigationAccept,
       },
       credentials: "same-origin",
@@ -119,4 +118,33 @@ export const submit = async (options: SubmitOptions): Promise<Submitted> => {
     kind: "pending",
     settlement,
   };
+};
+
+export const submit = async (options: SubmitOptions): Promise<Submitted> => {
+  const extensions = options.required.extensions
+    ? structuredClone(options.required.extensions)
+    : undefined;
+
+  if (extensions) {
+    appendPaymentIdentifierToExtensions(extensions);
+  }
+
+  const signature = encodePaymentSignatureHeader({
+    x402Version: 2,
+    resource: options.required.resource,
+    accepted: options.accepted,
+    payload: options.payload,
+    ...(extensions ? { extensions } : {}),
+  });
+
+  options.onSignature?.(signature);
+
+  return submitSignature({
+    url: options.url,
+    signature,
+    fetch: options.fetch,
+    wait: options.wait,
+    attempts: options.attempts,
+    intervalMs: options.intervalMs,
+  });
 };

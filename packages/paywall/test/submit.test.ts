@@ -2,14 +2,15 @@ import {
   decodePaymentSignatureHeader,
   encodePaymentRequiredHeader,
   encodePaymentResponseHeader,
+  encodePaymentSignatureHeader,
 } from "@x402/core/http";
 import {
   declarePaymentIdentifierExtension,
   extractPaymentIdentifier,
 } from "@x402/extensions/payment-identifier";
 import { describe, expect, it, vi } from "vitest";
+import { submit, submitSignature } from "../src/wallets/submit";
 import { base, required } from "./fixtures";
-import { submit } from "../src/wallets/submit";
 
 const settled = encodePaymentResponseHeader({
   success: true,
@@ -144,6 +145,56 @@ describe("submit", () => {
 
     expect(result.kind).toBe("pending");
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("resends a stored signature until the payment settles", async () => {
+    const signature = encodePaymentSignatureHeader({
+      x402Version: 2,
+      resource: required().resource,
+      accepted: base,
+      payload: { signature: "0xsig" },
+    });
+
+    const pending = encodePaymentResponseHeader({
+      success: false,
+      errorReason: "settlement_pending",
+      transaction: "",
+      network: base.network,
+    });
+
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response("{}", {
+          status: 402,
+          headers: {
+            "PAYMENT-RESPONSE": pending,
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response("paid", {
+          headers: {
+            "PAYMENT-RESPONSE": settled,
+          },
+        }),
+      );
+
+    const result = await submitSignature({
+      url: "https://blog.test/article",
+      signature,
+      fetch,
+      wait: async () => {},
+    });
+
+    expect(result.kind).toBe("paid");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    for (const call of fetch.mock.calls) {
+      const init = call[1] as RequestInit;
+      expect(
+        (init.headers as Record<string, string>)["PAYMENT-SIGNATURE"],
+      ).toBe(signature);
+    }
   });
 
   it("returns the server's new 402 when it refuses the payment", async () => {
