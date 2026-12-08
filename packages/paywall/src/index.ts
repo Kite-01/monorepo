@@ -1,3 +1,4 @@
+export { paymentComplete, type PaymentCompleteOptions } from "./completion";
 export type {
   NetworkDisplay,
   PaywallConfig,

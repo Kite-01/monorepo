@@ -1,5 +1,11 @@
 # @kite-01/paywall
 
+## 0.4.4
+
+### Patch Changes
+
+- Export a reusable payment-complete page that matches the paywall design.
+
 ## 0.4.3
 
 ### Patch Changes

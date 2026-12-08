@@ -31,6 +31,35 @@ app.get(
 
 A request is from a browser when it accepts `text/html` and its user agent says `Mozilla`, as `@x402/core` decides.
 
+## Payment-complete page
+
+`paymentComplete()` renders the matching standalone completion page after settlement. It shows the token amount and quoted price, payment title, network, payer and transaction. Explorer links, network icons and an optional five-second return action are supplied by the integrator:
+
+```ts
+import { paymentComplete } from "@kite-01/paywall";
+
+const html = paymentComplete({
+  title: "The page pays for itself",
+  amount: "0.001 USDC",
+  quote: "$0.001",
+  network: {
+    name: "Base",
+    icon: "https://example.com/base.svg",
+  },
+  payer: {
+    address: "0x...",
+    explorerUrl: "https://basescan.org/address/0x...",
+  },
+  transaction: {
+    hash: "0x...",
+    explorerUrl: "https://basescan.org/tx/0x...",
+  },
+  returnUrl: "https://shop.example/thanks",
+});
+```
+
+The function returns a complete HTML document. Serve it as an HTML response, or replace a browser document with it after payment. Without `returnUrl`, the page has no continue button or automatic redirect.
+
 ## With `@x402/core`
 
 `paywall()` returns the same `generateHtml(paymentRequired, config)` provider `@x402/core`'s HTTP servers take, so it also works with other facilitators: register it with `httpServer.registerPaywallProvider(paywall())`, or pass it where your framework's x402 middleware takes a paywall.
