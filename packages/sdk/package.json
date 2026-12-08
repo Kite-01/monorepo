@@ -1,6 +1,6 @@
 {
   "name": "@kite-01/sdk",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "Server-side client for the Kite payments API",
   "license": "MIT",
   "repository": {
