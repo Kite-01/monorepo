@@ -561,7 +561,9 @@ describe("paywall page", () => {
       // the first send, then the first confirmation poll
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(root.textContent).toContain("Settling..");
-      expect(root.querySelector(".toast")?.textContent).toBe("Settling..");
+      expect(root.querySelector(".toast")?.textContent).toBe(
+        "Settling...hang tight!",
+      );
       expect(root.textContent).not.toContain("3/3");
       expect(root.querySelector(".option")).toBeNull();
       // the review fields stay put while it settles
