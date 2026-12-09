@@ -1,5 +1,16 @@
 # @kite-01/mcp
 
+## 0.6.0
+
+### Minor Changes
+
+- cf97721: NEAR Intents: `nearIntentsAppPaysFee` on apps, `apps.intentsChains` for the chains NEAR Intents can deliver to, and `chainId` on checkout transfers.
+
+### Patch Changes
+
+- Updated dependencies [cf97721]
+  - @kite-01/sdk@3.4.0
+
 ## 0.5.0
 
 ### Minor Changes
