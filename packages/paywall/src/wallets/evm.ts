@@ -141,16 +141,23 @@ export const evmWallet = (options: {
     },
     balance: async (requirements) => {
       const chain = chainOf(requirements);
-      if (!chain.rpcUrls.default.http.length) {
+      const current = await provider
+        .request({ method: "eth_chainId" })
+        .catch(() => null);
+
+      // the wallet's RPC only if the public ones fail, as Arc testnet's do in browsers
+      const transports = [
+        ...chain.rpcUrls.default.http.map((url) => http(url)),
+        ...(current && Number(current) === chain.id ? [custom(provider)] : []),
+      ];
+      if (!transports.length) {
         return null;
       }
 
       try {
         const client = createPublicClient({
           chain,
-          transport: fallback(
-            chain.rpcUrls.default.http.map((url) => http(url)),
-          ),
+          transport: fallback(transports),
         });
 
         return await client.readContract({
