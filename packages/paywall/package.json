@@ -1,6 +1,6 @@
 {
   "name": "@kite-01/paywall",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "The page a browser gets for an x402 402: pick a chain, connect a wallet, pay",
   "license": "MIT",
   "repository": {
