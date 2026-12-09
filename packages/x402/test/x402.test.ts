@@ -347,6 +347,32 @@ describe("x402", () => {
     vi.useRealTimers();
   });
 
+  it("lists the app's chains again after a minute", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { data } = await kite.chains.list();
+    kite.chains.list.mockResolvedValueOnce({
+      data: { data: data.data.filter((c) => c.id !== "gno") },
+    });
+
+    const handle = x402(options);
+    const networks = async () => {
+      return offersOf(await unpaid(handle)).accepts.map((a) => a.network);
+    };
+
+    expect(await networks()).toEqual(["stellar:testnet", "eip155:84532"]);
+    expect(await networks()).toEqual(["stellar:testnet", "eip155:84532"]);
+
+    vi.advanceTimersByTime(60_001);
+
+    expect(await networks()).toEqual([
+      "stellar:testnet",
+      "eip155:84532",
+      "gno:test",
+    ]);
+
+    vi.useRealTimers();
+  });
+
   it("lets free() requests through without paying", async () => {
     const handle = x402({
       ...options,
