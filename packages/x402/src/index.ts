@@ -97,6 +97,7 @@ type Offer = {
 };
 
 const RestMs = 60_000; // a chain whose quote Kite refuses sits out this long before it's priced again
+const ChainsMs = 60_000; // how long the app's x402 chains are used before they're listed again
 const RetryMs = 5 * 60_000; // how long after paying a request can be retried with the same payment id
 
 const json = (status: number, body: unknown, headers: HeadersInit = {}) => {
@@ -144,6 +145,7 @@ export const x402 = (options: X402Options) => {
   const resting = new Map<string, number>();
 
   let pricing: Promise<Chain[]> | undefined;
+  let pricedAt = 0;
 
   const open = (chain: Chain) => {
     const opening = (async () => {
@@ -511,7 +513,8 @@ export const x402 = (options: X402Options) => {
 
   return async (request: Request): Promise<X402Result> => {
     if (options.free?.(request)) return { headers: {} };
-    if (!pricing) {
+    if (!pricing || Date.now() - pricedAt > ChainsMs) {
+      pricedAt = Date.now();
       pricing = listChains();
       pricing.catch((error) => {
         if (error instanceof KiteError) pricing = undefined;
