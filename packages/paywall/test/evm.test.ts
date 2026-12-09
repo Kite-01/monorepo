@@ -29,6 +29,9 @@ const fakeProvider = (options: { chainId?: number; reject?: string } = {}) => {
           chainId = Number((params![0] as { chainId: string }).chainId);
           return null;
 
+        case "eth_call":
+          return `0x${7_654_321n.toString(16).padStart(64, "0")}`;
+
         case "eth_signTypedData_v4": {
           const typed = JSON.parse(params![1] as string);
           delete typed.types.EIP712Domain;
@@ -135,7 +138,7 @@ describe("evm", () => {
     expect(signer).toBe(account.address);
   });
 
-  it("reads the token balance from the chain's RPC, without the wallet", async () => {
+  it("reads the token balance from the chain's RPC when the wallet is on another chain", async () => {
     const wallet = fakeProvider();
     const rpc = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init!.body));
@@ -156,10 +159,23 @@ describe("evm", () => {
     expect(String(rpc.mock.calls[0]![0])).toMatch(
       /^https:\/\/sepolia\.base\.org\/?$/,
     );
-    expect(wallet.calls).toEqual([]);
+    expect(wallet.calls).toEqual(["eth_chainId"]);
 
     rpc.mockRejectedValue(new Error("offline"));
     expect(await payer.balance(base)).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("reads the token balance through the wallet when the public RPCs fail", async () => {
+    const wallet = fakeProvider({ chainId: 84532 });
+    const rpc = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", rpc);
+
+    const payer = evmWallet(connected(wallet.provider));
+
+    expect(await payer.balance(base)).toBe(7_654_321n);
+    expect(rpc).toHaveBeenCalled();
+    expect(wallet.calls).toContain("eth_call");
     vi.unstubAllGlobals();
   });
 
