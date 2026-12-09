@@ -1,5 +1,16 @@
 # @kite-01/mcp
 
+## 0.7.0
+
+### Minor Changes
+
+- 3119ffa: Transfer timeline entries carry `refs`: the transactions and addresses each entry mentions, with their chain, so clients can link them.
+
+### Patch Changes
+
+- Updated dependencies [3119ffa]
+  - @kite-01/sdk@3.5.0
+
 ## 0.6.0
 
 ### Minor Changes
