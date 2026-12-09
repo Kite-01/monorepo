@@ -1,5 +1,11 @@
 # @kite-01/paywall
 
+## 0.4.7
+
+### Patch Changes
+
+- 6ab0afb: When the chain's public RPCs can't be reached from the browser, as with Arc testnet, read the token balance through the connected wallet instead.
+
 ## 0.4.6
 
 ### Patch Changes

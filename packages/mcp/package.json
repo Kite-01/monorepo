@@ -1,6 +1,6 @@
 {
   "name": "@kite-01/mcp",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "MCP server for the Kite payments API",
   "license": "MIT",
   "repository": {

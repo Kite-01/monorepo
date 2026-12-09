@@ -1,5 +1,11 @@
 # @kite-01/sdk
 
+## 3.3.0
+
+### Minor Changes
+
+- 4394113: NEAR Intents: `nearIntentsChainId` on apps, `checkout.intentsTokens` and `checkout.openIntents`, the `NearIntents` provider, and a chain `icon` the root key can set.
+
 ## 3.2.1
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @kite-01/mcp
 
+## 0.5.0
+
+### Minor Changes
+
+- 4394113: NEAR Intents: `nearIntentsChainId` on apps, `checkout.intentsTokens` and `checkout.openIntents`, the `NearIntents` provider, and a chain `icon` the root key can set.
+
+### Patch Changes
+
+- Updated dependencies [4394113]
+  - @kite-01/sdk@3.3.0
+
 ## 0.4.1
 
 ### Patch Changes
