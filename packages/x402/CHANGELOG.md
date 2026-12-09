@@ -1,5 +1,11 @@
 # @kite-01/x402
 
+## 0.5.2
+
+### Patch Changes
+
+- e836feb: List the app's x402 chains again every minute, so a chain turned on later is offered without a restart.
+
 ## 0.5.1
 
 ### Patch Changes
