@@ -1,6 +1,6 @@
 {
   "name": "@kite-01/x402",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "x402 middleware that charges per request through a Kite server",
   "license": "MIT",
   "repository": {
