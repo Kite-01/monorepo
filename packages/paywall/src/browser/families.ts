@@ -6,7 +6,6 @@ const families: Record<string, Loader> = {
   eip155: () => import("./evm").then((module) => module.evm),
   stellar: () => import("./stellar").then((module) => module.stellar),
   gno: () => import("./gno").then((module) => module.gno),
-  near: () => import("./near").then((module) => module.near),
 };
 
 export const familyOf = (network: string) => {
@@ -18,11 +17,11 @@ export const familyNames: Record<string, string> = {
   eip155: "EVM",
   stellar: "Stellar",
   gno: "Gno.land",
-  near: "NEAR",
 };
 
-export const canPay = (network: string) => {
-  return familyOf(network) !== null;
+export const canPay = (network: string, only?: string[]) => {
+  const family = familyOf(network);
+  return family !== null && (!only?.length || only.includes(family));
 };
 
 export const loadFamily = (network: string) => {

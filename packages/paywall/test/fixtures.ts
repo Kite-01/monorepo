@@ -37,18 +37,19 @@ export const gno: PaymentRequirements = {
   },
 };
 
-export const near: PaymentRequirements = {
+// a chain the page has no wallet for
+export const solana: PaymentRequirements = {
   scheme: "exact",
-  network: "near:testnet",
-  asset: "usdc.fakes.testnet",
+  network: "solana:mainnet",
+  asset: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
   amount: "10000",
-  payTo: "kite.testnet",
+  payTo: "kite",
   maxTimeoutSeconds: 300,
   extra: {},
 };
 
 export const required = (
-  accepts: PaymentRequirements[] = [base, stellar, gno, near],
+  accepts: PaymentRequirements[] = [base, stellar, gno],
 ): PaymentRequired => {
   return {
     x402Version: 2,

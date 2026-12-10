@@ -1,4 +1,4 @@
-import type { NetworkDisplay, PaywallConfig } from "../types";
+import type { NetworkDisplay, PageConfig } from "../types";
 import type { PaymentRequirements } from "@x402/core/types";
 
 export const formatUnits = (amount: string, decimals: number) => {
@@ -62,7 +62,7 @@ const titleCase = (value: string) => {
 
 export const networkDisplay = (
   network: string,
-  config: PaywallConfig,
+  config: PageConfig,
 ): NetworkDisplay => {
   const given = config.networks?.[network];
   if (given) {
@@ -74,12 +74,6 @@ export const networkDisplay = (
     return {
       name:
         reference === "pubnet" ? "Stellar" : `Stellar ${titleCase(reference)}`,
-    };
-  }
-
-  if (namespace === "near") {
-    return {
-      name: reference === "mainnet" ? "NEAR" : `NEAR ${titleCase(reference)}`,
     };
   }
 

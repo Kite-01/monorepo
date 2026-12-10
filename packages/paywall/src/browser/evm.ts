@@ -12,7 +12,7 @@ export const evm: Family = {
 
     const connected = await connectWithRainbowKit({
       chain,
-      appName: context.site,
+      appName: context.config.appName ?? context.site,
       stylesheet: `${context.assets}rainbowkit.css`,
     });
 

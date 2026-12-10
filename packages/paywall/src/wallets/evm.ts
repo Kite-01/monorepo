@@ -49,12 +49,9 @@ const switchChain = async (provider: EIP1193Provider, chain: Chain) => {
   try {
     await provider.request({
       method: "wallet_switchEthereumChain",
-      params: [
-        {
-          chainId: numberToHex(chain.id),
-        },
-      ],
+      params: [{ chainId: numberToHex(chain.id) }],
     });
+
     return;
   } catch (error) {
     if (codeOf(error) === Rejected) {

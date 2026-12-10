@@ -8,14 +8,6 @@ export default defineConfig([
     platform: "neutral",
   },
   {
-    // what Kite's checkout and other pages pay with, without the paywall's UI
-    entry: { wallets: "src/wallets/index.ts" },
-    format: ["esm"],
-    dts: true,
-    platform: "browser",
-    clean: false,
-  },
-  {
     entry: {
       paywall: "src/browser/index.ts",
     },

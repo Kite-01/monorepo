@@ -13,7 +13,7 @@ import { canPay, familyNames, familyOf, loadFamily } from "./families";
 import { submit, submitSignature, type Submitted } from "../wallets/submit";
 import { decodePaymentSignatureHeader } from "@x402/core/http";
 import { WalletError, type Wallet } from "./wallet";
-import { type PaywallConfig } from "../types";
+import { type PageConfig } from "../types";
 import { icons, kiteMark } from "./icons";
 import { styles } from "./styles";
 
@@ -91,46 +91,26 @@ const messageOf = (error: unknown) => {
 export type AppOptions = {
   root: HTMLElement;
   paymentRequired: PaymentRequired;
-  config: PaywallConfig;
+  config: PageConfig;
   /** The URL that's paid for: the page's own. */
   url: string;
   /** Where the page's script, fonts and stylesheets are, ending in a slash. */
   assets?: string;
   /** Replaces this page with the paid resource's HTML. */
   replaceDocument?: (html: string) => void;
-  /** Opens a non-HTML response or receipt return URL. */
+  /** Opens a non-HTML response. */
   open?: (url: string) => void;
 };
 
 /**
- * Shows the paid response in place of the paywall: HTML replaces it, a receipt
- * return URL is followed, and other responses are opened as blobs.
+ * Shows the paid response in place of the paywall, as x402's own paywall does:
+ * HTML replaces it, and other responses are opened as blobs.
  */
 export const showPaid = async (
   response: Response,
   options: Required<Pick<AppOptions, "replaceDocument" | "open">>,
 ) => {
   const type = (response.headers.get("content-type") ?? "").toLowerCase();
-  const mimeType = type.split(";", 1)[0]?.trim() ?? "";
-  const isJson = mimeType === "application/json" || mimeType.endsWith("+json");
-
-  if (isJson) {
-    const receipt: unknown = await response
-      .clone()
-      .json()
-      .catch(() => undefined);
-
-    if (
-      receipt &&
-      typeof receipt === "object" &&
-      "returnUrl" in receipt &&
-      typeof receipt.returnUrl === "string" &&
-      receipt.returnUrl
-    ) {
-      options.open(receipt.returnUrl);
-      return;
-    }
-  }
 
   if (type.includes("text/html") || type.includes("application/xhtml+xml")) {
     options.replaceDocument(await response.text());
@@ -243,9 +223,7 @@ export const mount = (options: AppOptions) => {
   const replaceDocument =
     options.replaceDocument ??
     ((html: string) => {
-      document.open();
-      document.write(html);
-      document.close();
+      document.documentElement.innerHTML = html;
     });
 
   const style = document.createElement("style");
@@ -698,7 +676,7 @@ export const mount = (options: AppOptions) => {
     if (state.step === "choose") {
       const { connecting } = state;
       const payable = required.accepts
-        .filter((accepted) => canPay(accepted.network))
+        .filter((accepted) => canPay(accepted.network, config.families))
         .sort((a, b) =>
           networkDisplay(a.network, config).name.localeCompare(
             networkDisplay(b.network, config).name,
