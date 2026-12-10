@@ -1,5 +1,13 @@
 # @kite-01/paywall
 
+## 1.0.0
+
+### Major Changes
+
+- 5256e8e: Built like `@x402/paywall`: `createPaywall().withNetwork(kiteEvm).withConfig({ appName }).build()`, with `paywall()` kept as `createPaywall().build()`. It takes x402's `PaywallConfig`, using `appName` as the name wallets show, and reads the price and each chain's display from the offers' `extra.kite`. A paid HTML page now replaces the paywall through `innerHTML`, as x402's own paywall does.
+
+  Removed: `paymentComplete()`, the `./wallets` export, the redirect to a receipt's `returnUrl`, and NEAR.
+
 ## 0.4.7
 
 ### Patch Changes

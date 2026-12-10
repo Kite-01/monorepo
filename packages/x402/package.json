@@ -1,6 +1,6 @@
 {
   "name": "@kite-01/x402",
-  "version": "0.5.2",
+  "version": "1.0.0",
   "description": "Kite as the facilitator for x402's own resource server and middleware",
   "license": "MIT",
   "repository": {
