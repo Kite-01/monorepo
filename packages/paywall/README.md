@@ -4,8 +4,6 @@ The page a browser gets with an [x402](https://x402.org) `402 Payment Required`.
 
 Agents and other x402 clients still get the JSON 402 from the same URL, so one route serves both.
 
-Upgrading from 0.x? `paymentComplete()` and the `./wallets` export are gone, and NEAR is no longer a chain the page pays on. `paywall()` still works.
-
 ```sh
 npm install @kite-01/paywall
 ```
@@ -33,8 +31,6 @@ app.use(paymentMiddleware(routes, server, undefined, paywall));
 - `paywall()` is `createPaywall().build()`.
 
 The headline price and each chain's name, icon and token come from the offers' `extra.kite`, which [`@kite-01/x402`](../x402) adds. With other facilitators, pass them in the config: `price`, `currency` and `networks`, by CAIP-2 id. The provider has the same `generateHtml(paymentRequired, config)` shape as `@x402/core`'s, so `httpServer.registerPaywallProvider(paywall)` works too.
-
-A request is from a browser when it accepts `text/html` and its user agent says `Mozilla`, as `@x402/core` decides.
 
 On top of x402's own paywall, the page lets the payer pick any chain in `accepts`, pays on Stellar and Gno.land as well as EVM, and keeps polling while Kite answers `settlement_pending`, resuming after a reload from `sessionStorage`.
 

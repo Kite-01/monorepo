@@ -33,11 +33,19 @@ export type PaywallNetwork = {
 };
 
 /** EVM chains, through RainbowKit. */
-export const kiteEvm: PaywallNetwork = { family: "eip155" };
+export const kiteEvm: PaywallNetwork = {
+  family: "eip155",
+};
+
 /** Stellar, through Stellar Wallets Kit. */
-export const kiteStellar: PaywallNetwork = { family: "stellar" };
+export const kiteStellar: PaywallNetwork = {
+  family: "stellar",
+};
+
 /** Gno.land, through Adena. */
-export const kiteGno: PaywallNetwork = { family: "gno" };
+export const kiteGno: PaywallNetwork = {
+  family: "gno",
+};
 
 export const defaultScriptUrl = `https://cdn.jsdelivr.net/npm/@kite-01/paywall@${version}/dist/browser/paywall.js`;
 
@@ -101,6 +109,7 @@ const pageConfig = (
     network: accepted.network,
     kite: kiteOf(accepted.extra),
   }));
+
   const priced = kites.find(
     ({ kite }) =>
       (typeof kite?.price === "string" || typeof kite?.price === "number") &&
@@ -110,8 +119,11 @@ const pageConfig = (
   const networks: Record<string, NetworkDisplay> = {};
   for (const { network, kite } of kites) {
     const display = displayOf(kite?.network);
-    if (display) networks[network] = display;
+    if (display) {
+      networks[network] = display;
+    }
   }
+
   Object.assign(networks, config?.networks);
 
   const price = config?.price ?? (priced?.price as string | number | undefined);
@@ -167,21 +179,21 @@ class PaywallBuilder {
         };
 
         return `
-        <!doctype html>
-        <html lang="en">
-          <head>
-            <meta charset="utf-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1" />
-            <meta name="robots" content="noindex" />
-            <title>Payment Required</title>
-            <script type="application/json" id="kite-paywall">${scriptJson(data)}</script>
-            <script type="module" src="${escapeHtml(scriptUrl)}"></script>
-          </head>
-
-          <body>
-            <noscript>Your browser does not support JavaScript!</noscript>
-          </body>
-        </html>
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <meta name="robots" content="noindex" />
+              <title>Payment Required</title>
+              <script type="application/json" id="kite-paywall">${scriptJson(data)}</script>
+              <script type="module" src="${escapeHtml(scriptUrl)}"></script>
+            </head>
+          
+            <body>
+              <noscript>Your browser does not support JavaScript!</noscript>
+            </body>
+          </html>
       `;
       },
     };
@@ -192,9 +204,11 @@ class PaywallBuilder {
  * Builds the paywall the same way as `@x402/paywall`:
  * `createPaywall().withNetwork(kiteEvm).withConfig({ appName }).build()`.
  */
-export const createPaywall = (options: PaywallOptions = {}) =>
-  new PaywallBuilder(options);
+export const createPaywall = (options: PaywallOptions = {}) => {
+  return new PaywallBuilder(options);
+};
 
 /** The paywall on every network family: `createPaywall(options).build()`. */
-export const paywall = (options: PaywallOptions = {}): PaywallProvider =>
-  createPaywall(options).build();
+export const paywall = (options: PaywallOptions = {}): PaywallProvider => {
+  return createPaywall(options).build();
+};

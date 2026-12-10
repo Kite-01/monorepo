@@ -29,14 +29,16 @@ export const options = {
 
 type Body = Record<string, any>;
 
-/** A Kite server that opens one offer per network for each price, numbered so a renewal changes `payTo`. */
 export const stubKite = () => {
   let opened = 0;
   const offers = new Map<string, number>();
 
   const offerFor = (network: keyof typeof networks, price: string) => {
     const key = `${network} ${price}`;
-    if (!offers.has(key)) offers.set(key, ++opened);
+    if (!offers.has(key)) {
+      offers.set(key, ++opened);
+    }
+
     const id = offers.get(key)!;
     const evm = network.startsWith("eip155");
 

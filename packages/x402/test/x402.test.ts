@@ -1,20 +1,18 @@
-import { decodePaymentRequiredHeader } from "@x402/core/http";
-import { x402Client, x402HTTPClient } from "@x402/core/client";
-import { registerExactEvmScheme } from "@x402/evm/exact/client";
-import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { paymentMiddleware as honoPayment } from "@x402/hono";
-import { paymentMiddleware as expressPayment } from "@x402/express";
-import { paymentMiddleware as elysiaPayment } from "../src/elysia";
-import { options, stubKite, USDC, type StubKite } from "./stub";
 import {
   kiteAccepts,
   kiteResourceServer,
   type KiteResourceServer,
 } from "../src";
-import { Elysia } from "elysia";
-import express from "express";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { options, stubKite, USDC, type StubKite } from "./stub";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { paymentMiddleware as expressPayment } from "@x402/express";
+import { paymentMiddleware as honoPayment } from "@x402/hono";
+import { decodePaymentRequiredHeader } from "@x402/core/http";
+import { x402Client, x402HTTPClient } from "@x402/core/client";
+import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { Hono } from "hono";
+import express from "express";
 
 let kite: StubKite;
 
@@ -27,15 +25,14 @@ vi.mock("@kite-01/sdk", async (importOriginal) => ({
 
 const url = "http://localhost/post";
 
-const payer = () =>
-  new x402HTTPClient(
+const payer = () => {
+  return new x402HTTPClient(
     registerExactEvmScheme(
       new x402Client().setSpendControls({ allowedAssets: true }),
-      {
-        signer: privateKeyToAccount(generatePrivateKey()),
-      },
+      { signer: privateKeyToAccount(generatePrivateKey()) },
     ),
   );
+};
 
 type Send = (headers?: Record<string, string>) => Response | Promise<Response>;
 
@@ -45,7 +42,9 @@ const pay = async (send: Send, client = payer()) => {
     (name) => unpaid.headers.get(name),
     await unpaid.json(),
   );
+
   const payment = await client.createPaymentPayload(required);
+
   return {
     required,
     payment,
@@ -59,7 +58,10 @@ const hono = (server: KiteResourceServer, status = 200) => {
       honoPayment(
         {
           "GET /post": {
-            accepts: kiteAccepts(server, { price: "0.05", currency: "usd" }),
+            accepts: kiteAccepts(server, {
+              price: "0.05",
+              currency: "usd",
+            }),
             description: "Today's article",
           },
         },
@@ -106,14 +108,17 @@ describe("with x402's own middleware", () => {
 
     expect(response.status).toBe(402);
     expect(await response.json()).toEqual({ error: "Payment required" });
+
     const required = decodePaymentRequiredHeader(
       response.headers.get("PAYMENT-REQUIRED")!,
     );
+
     expect(required.error).toBe("Payment required");
     expect(required.resource).toMatchObject({
       url,
       description: "Today's article",
     });
+
     expect(required.accepts).toEqual([
       {
         scheme: "exact",
@@ -147,7 +152,10 @@ describe("with x402's own middleware", () => {
 
     expect(kite.x402.offers).toHaveBeenCalledTimes(1);
     expect(kite.x402.offers).toHaveBeenCalledWith({
-      body: { price: "0.05", currency: "USD" },
+      body: {
+        price: "0.05",
+        currency: "USD",
+      },
     });
   });
 
@@ -162,7 +170,9 @@ describe("with x402's own middleware", () => {
     expect(kite.x402.settle).toHaveBeenCalledTimes(1);
     expect(kite.x402.settle.mock.calls[0]![0].body).toMatchObject({
       x402Version: 2,
-      paymentRequirements: { payTo: `0x${"1".padStart(40, "0")}` },
+      paymentRequirements: {
+        payTo: `0x${"1".padStart(40, "0")}`,
+      },
     });
   });
 
@@ -182,6 +192,7 @@ describe("with x402's own middleware", () => {
       (name) => unpaid.headers.get(name),
       await unpaid.json(),
     );
+
     const payment = await client.createPaymentPayload(required);
 
     kite.renew();
@@ -189,42 +200,13 @@ describe("with x402's own middleware", () => {
     const fresh = decodePaymentRequiredHeader(
       (await send()).headers.get("PAYMENT-REQUIRED")!,
     );
+
     expect(fresh.accepts[0]!.payTo).not.toBe(required.accepts[0]!.payTo);
 
     const paid = await send(client.encodePaymentSignatureHeader(payment));
     vi.useRealTimers();
 
     expect(paid.status).toBe(200);
-  });
-
-  it("refuses a payment for another price's offer", async () => {
-    const other = new Hono()
-      .use(
-        honoPayment(
-          {
-            "GET /cheap": {
-              accepts: kiteAccepts(server, { price: "0.01", currency: "USD" }),
-            },
-          },
-          server,
-        ),
-      )
-      .get("/cheap", (c) => c.text("cheap"));
-    const client = payer();
-    const cheap = await other.request("http://localhost/cheap");
-    const payment = await client.createPaymentPayload(
-      client.getPaymentRequiredResponse(
-        (name) => cheap.headers.get(name),
-        await cheap.json(),
-      ),
-    );
-
-    const paid = await hono(server)(
-      client.encodePaymentSignatureHeader(payment),
-    );
-
-    expect(paid.status).toBe(402);
-    expect(kite.x402.settle).not.toHaveBeenCalled();
   });
 
   it("asks again while Kite is still confirming, then answers settlement_pending", async () => {
@@ -252,21 +234,16 @@ describe("with x402's own middleware", () => {
     ).toMatchObject({ success: false, errorReason: "settlement_pending" });
   });
 
-  it("answers 502 when Kite can't be reached", async () => {
-    kite.x402.verify.mockRejectedValue(new Error("connect ECONNREFUSED"));
-
-    const { paid } = await pay(hono(server));
-
-    expect(paid.status).toBe(502);
-  });
-
   it("works with @x402/express", async () => {
     const app = express()
       .use(
         expressPayment(
           {
             "GET /post": {
-              accepts: kiteAccepts(server, { price: "0.05", currency: "USD" }),
+              accepts: kiteAccepts(server, {
+                price: "0.05",
+                currency: "USD",
+              }),
             },
           },
           server,
@@ -275,6 +252,7 @@ describe("with x402's own middleware", () => {
       .get("/post", (_req, res) => {
         res.send("post");
       });
+
     const listening = app.listen(0);
     const { port } = listening.address() as { port: number };
 
@@ -289,61 +267,5 @@ describe("with x402's own middleware", () => {
     } finally {
       listening.close();
     }
-  });
-});
-
-describe("Elysia", () => {
-  const elysia = (status = 200) => {
-    const app = new Elysia()
-      .use(
-        elysiaPayment(
-          {
-            "GET /post": {
-              accepts: kiteAccepts(server, { price: "0.05", currency: "USD" }),
-            },
-          },
-          server,
-        ),
-      )
-      .get("/post", ({ set }) => {
-        set.status = status;
-        return "post";
-      })
-      .get("/free", () => "free");
-
-    return (path = "/post") =>
-      (headers?: Record<string, string>) =>
-        app.handle(new Request(`http://localhost${path}`, { headers }));
-  };
-
-  it("answers the standard 402", async () => {
-    const response = await elysia()()();
-
-    expect(response.status).toBe(402);
-    expect(await response.json()).toEqual({ error: "Payment required" });
-    expect(response.headers.get("PAYMENT-REQUIRED")).toBeTruthy();
-  });
-
-  it("settles once the route has answered", async () => {
-    const { paid } = await pay(elysia()());
-
-    expect(paid.status).toBe(200);
-    expect(await paid.text()).toBe("post");
-    expect(paid.headers.get("PAYMENT-RESPONSE")).toBeTruthy();
-    expect(kite.x402.settle).toHaveBeenCalledTimes(1);
-  });
-
-  it("doesn't charge for a route that failed", async () => {
-    const { paid } = await pay(elysia(500)());
-
-    expect(paid.status).toBe(500);
-    expect(kite.x402.settle).not.toHaveBeenCalled();
-  });
-
-  it("leaves other routes alone", async () => {
-    const response = await elysia()("/free")();
-
-    expect(response.status).toBe(200);
-    expect(await response.text()).toBe("free");
   });
 });

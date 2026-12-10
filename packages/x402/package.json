@@ -30,16 +30,6 @@
         "default": "./dist/index.cjs"
       }
     },
-    "./elysia": {
-      "import": {
-        "types": "./dist/elysia.d.ts",
-        "default": "./dist/elysia.js"
-      },
-      "require": {
-        "types": "./dist/elysia.d.cts",
-        "default": "./dist/elysia.cjs"
-      }
-    },
     "./package.json": "./package.json"
   },
   "engines": {
@@ -55,14 +45,6 @@
     "@x402/core": "2.32.0",
     "@x402/extensions": "2.32.0"
   },
-  "peerDependencies": {
-    "elysia": ">=1.4"
-  },
-  "peerDependenciesMeta": {
-    "elysia": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@kite-01/paywall": "workspace:^",
     "@types/express": "5.0.6",
@@ -70,7 +52,6 @@
     "@x402/evm": "2.32.0",
     "@x402/express": "2.32.0",
     "@x402/hono": "2.32.0",
-    "elysia": "1.4.32",
     "express": "5.3.0",
     "hono": "4.13.23",
     "viem": "2.56.9"

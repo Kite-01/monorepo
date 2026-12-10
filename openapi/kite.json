@@ -11620,7 +11620,6 @@
           "x402"
         ],
         "summary": "Offers for a price on every network the app takes x402 on",
-        "description": "Opens one Kite offer per network, or reuses one that's still open for the same price, and returns their payment requirements. Call it again before the offers expire: an offer that's about to expire is renewed in the background.",
         "requestBody": {
           "content": {
             "application/json": {
