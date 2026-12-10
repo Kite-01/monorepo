@@ -1,5 +1,18 @@
 # @kite-01/x402
 
+## 1.0.0
+
+### Major Changes
+
+- 076c2f2: Rebuilt on x402's own resource server. `kiteResourceServer()` gives x402's `x402ResourceServer` with Kite as its facilitator, and `kiteAccepts()` is a route's `accepts`, priced in a fiat currency on every chain the app takes x402 on. Protect routes with x402's official middleware, such as `@x402/express`; `@kite-01/x402/elysia` has one for Elysia. Payments now settle after the route answers, only when it answers below 400.
+
+  Removed: the per-route `x402()` middleware, the Hono, Next.js, Express and Fastify adapters, the `settled` store, `requirePaymentId` and `free`. See MIGRATING.md.
+
+### Patch Changes
+
+- Updated dependencies [076c2f2]
+  - @kite-01/sdk@3.6.0
+
 ## 0.5.2
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @kite-01/mcp
 
+## 0.8.0
+
+### Minor Changes
+
+- 076c2f2: `x402.offers()` prices a resource on every network the app takes x402 on, in one call. `x402.verify()` and `x402.settle()` return refusals as results, with an `invalidReason` or `errorReason`. Discovery filters by `payTo`, `scheme`, `network` and `extensions`. NEAR is no longer a chain.
+
+### Patch Changes
+
+- Updated dependencies [076c2f2]
+  - @kite-01/sdk@3.6.0
+
 ## 0.7.0
 
 ### Minor Changes
