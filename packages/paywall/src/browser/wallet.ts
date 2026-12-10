@@ -1,11 +1,11 @@
 import type { PaymentRequirements } from "@x402/core/types";
-import type { PaywallConfig } from "../types";
+import type { PageConfig } from "../types";
 import type { Wallet } from "../wallets/wallet";
 
 export { WalletError, type Wallet } from "../wallets/wallet";
 
 export type ConnectContext = {
-  config: PaywallConfig;
+  config: PageConfig;
   site: string;
   assets: string;
 };

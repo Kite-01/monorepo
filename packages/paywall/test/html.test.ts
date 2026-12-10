@@ -1,4 +1,11 @@
-import { defaultScriptUrl, paywall, type PaywallData } from "../src";
+import {
+  createPaywall,
+  defaultScriptUrl,
+  kiteEvm,
+  kiteStellar,
+  paywall,
+  type PaywallData,
+} from "../src";
 import { describe, expect, it } from "vitest";
 import { required } from "./fixtures";
 import { version } from "../package.json";
@@ -36,7 +43,10 @@ describe("paywall", () => {
     const hostile = required();
     hostile.resource.description = "</script><script>alert(1)</script>";
 
-    hostile.accepts[0]!.extra = { name: '<img src=x onerror="alert(1)">' };
+    hostile.accepts[0] = {
+      ...hostile.accepts[0]!,
+      extra: { name: '<img src=x onerror="alert(1)">' },
+    };
 
     const html = paywall().generateHtml(hostile);
 
@@ -57,7 +67,7 @@ describe("paywall", () => {
     expect(dataOf(html).paymentRequired).toEqual(odd);
   });
 
-  it("passes the page only the price, currency and networks", () => {
+  it("passes the page the price, the networks and the wallets' app name, and no logo", () => {
     const html = paywall().generateHtml(required(), {
       price: "0.01",
       currency: "USD",
@@ -66,9 +76,10 @@ describe("paywall", () => {
           name: "Stellar Testnet",
         },
       },
-      appName: "Another brand",
+      appName: "Blog",
       appLogo: "https://another.example/logo.png",
-    } as never);
+      testnet: true,
+    });
 
     expect(dataOf(html).config).toEqual({
       price: "0.01",
@@ -78,8 +89,60 @@ describe("paywall", () => {
           name: "Stellar Testnet",
         },
       },
+      appName: "Blog",
+    });
+    expect(html).not.toContain("logo.png");
+  });
+
+  it("reads the price and each network's display from extra.kite", () => {
+    const offers = required();
+    offers.accepts[0] = {
+      ...offers.accepts[0]!,
+      extra: {
+        ...offers.accepts[0]!.extra,
+        kite: {
+          price: "0.05",
+          currency: "USD",
+          network: {
+            name: "Base Sepolia",
+            icon: "https://icons.test/base.png",
+          },
+        },
+      },
+    };
+
+    const html = paywall().generateHtml(offers, {
+      networks: { [offers.accepts[1]!.network]: { name: "Stellar" } },
     });
 
-    expect(html).not.toContain("Another brand");
+    expect(dataOf(html).config).toEqual({
+      price: "0.05",
+      currency: "USD",
+      networks: {
+        [offers.accepts[0]!.network]: {
+          name: "Base Sepolia",
+          icon: "https://icons.test/base.png",
+        },
+        [offers.accepts[1]!.network]: { name: "Stellar" },
+      },
+    });
+  });
+
+  it("builds like @x402/paywall", () => {
+    const provider = createPaywall({ scriptUrl: "/paywall.js" })
+      .withNetwork(kiteEvm)
+      .withNetwork(kiteStellar)
+      .withConfig({ appName: "Blog", price: "1", currency: "GBP" })
+      .build();
+
+    const html = provider.generateHtml(required(), { price: "2" });
+
+    expect(html).toContain('src="/paywall.js"');
+    expect(dataOf(html).config).toEqual({
+      price: "2",
+      currency: "GBP",
+      appName: "Blog",
+      families: ["eip155", "stellar"],
+    });
   });
 });

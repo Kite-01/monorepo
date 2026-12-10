@@ -5,7 +5,7 @@ import {
   formatUnits,
   networkDisplay,
 } from "../src/browser/format";
-import { base, gno, near, stellar } from "./fixtures";
+import { base, gno, solana, stellar } from "./fixtures";
 import { describe, expect, it } from "vitest";
 import { canPay, familyOf } from "../src/browser/families";
 
@@ -51,12 +51,14 @@ describe("format", () => {
     ).toBe("Base");
   });
 
-  it("pays on EVM, Stellar, Gno and NEAR", () => {
+  it("pays on EVM, Stellar and Gno", () => {
     expect(familyOf(base.network)).toBe("eip155");
     expect(familyOf(stellar.network)).toBe("stellar");
     expect(familyOf(gno.network)).toBe("gno");
-    expect(familyOf(near.network)).toBe("near");
+    expect(familyOf(solana.network)).toBeNull();
     expect(canPay("solana:mainnet")).toBe(false);
     expect(canPay("toString:x")).toBe(false);
+    expect(canPay(base.network, ["stellar"])).toBe(false);
+    expect(canPay(stellar.network, ["stellar"])).toBe(true);
   });
 });

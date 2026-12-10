@@ -6,7 +6,7 @@ import {
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { base, gno, near, required, stellar } from "./fixtures";
+import { base, gno, required, solana, stellar } from "./fixtures";
 import { type Family, type Wallet } from "../src/browser/wallet";
 import { mount } from "../src/browser/app";
 
@@ -100,7 +100,6 @@ describe("paywall page", () => {
     expect(chains).toEqual([
       "Base Sepolia",
       "Gno.land test11",
-      "NEAR Testnet",
       "Stellar Testnet",
     ]);
 
@@ -150,11 +149,11 @@ describe("paywall page", () => {
     );
     expect(
       [...empty.querySelectorAll(".suggestion")].map((b) => b.textContent),
-    ).toEqual(["Base Sepolia", "Gno.land test11", "NEAR Testnet"]);
+    ).toEqual(["Base Sepolia", "Gno.land test11", "Stellar Testnet"]);
 
     empty.querySelector<HTMLButtonElement>(".link")!.click();
     expect(search.value).toBe("");
-    expect(names()).toHaveLength(4);
+    expect(names()).toHaveLength(3);
   });
 
   it("filters by one or more network families from the dropdown", () => {
@@ -367,7 +366,7 @@ describe("paywall page", () => {
   it("says so when no chain can be paid from a browser", () => {
     mount({
       root,
-      paymentRequired: required([{ ...near, network: "solana:mainnet" }]),
+      paymentRequired: required([solana]),
       config,
       url: "https://blog.test/article",
     });

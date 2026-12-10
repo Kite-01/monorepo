@@ -1,4 +1,5 @@
 import type { PaymentRequired } from "@x402/core/types";
+import type { PaywallConfig as X402PaywallConfig } from "@x402/core/server";
 
 /** How a network is shown, by its CAIP-2 id. */
 export type NetworkDisplay = {
@@ -11,11 +12,15 @@ export type NetworkDisplay = {
 };
 
 /**
- * What the server tells the page about a request: `@kite-01/x402` fills it in
- * from the route and Kite. The page names the merchant by its own address, so
- * nothing here can make it pose as another site.
+ * x402's `PaywallConfig`, with what Kite adds. `appName` only names the app to
+ * the wallet a payer connects: the page names the merchant by its own address,
+ * so nothing here can make it pose as another site. `appLogo` isn't shown, for
+ * the same reason.
+ *
+ * The price and each network's display come from the offers' `extra.kite`,
+ * which `@kite-01/x402` fills in. Set them here only to override it.
  */
-export type PaywallConfig = {
+export type PaywallConfig = X402PaywallConfig & {
   /** The price as the seller set it, the page's headline. */
   price?: string | number;
   currency?: string;
@@ -23,7 +28,7 @@ export type PaywallConfig = {
   networks?: Record<string, NetworkDisplay>;
 };
 
-/** The same shape as `@x402/core`'s paywall provider, so either kind of server takes it. */
+/** The same shape as `@x402/core`'s paywall provider, so x402's middleware takes it. */
 export type PaywallProvider = {
   generateHtml: (
     paymentRequired: PaymentRequired,
@@ -34,5 +39,15 @@ export type PaywallProvider = {
 /** What the page reads from the HTML it's served in. */
 export type PaywallData = {
   paymentRequired: PaymentRequired;
-  config: PaywallConfig;
+  config: PageConfig;
+};
+
+export type PageConfig = {
+  price?: string | number;
+  currency?: string;
+  networks?: Record<string, NetworkDisplay>;
+  /** The name the page gives the wallets it connects. */
+  appName?: string;
+  /** The CAIP-2 namespaces the page pays on, such as `eip155`. All when unset. */
+  families?: string[];
 };
