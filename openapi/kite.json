@@ -2103,189 +2103,6 @@
               },
               {
                 "additionalProperties": false,
-                "$id": "#/components/schemas/NearKiteTransferInput",
-                "type": "object",
-                "required": [
-                  "id",
-                  "pay_in",
-                  "amount_in",
-                  "settlement_token",
-                  "settlement_recipient",
-                  "min_amount_out",
-                  "fees",
-                  "refund_account",
-                  "expires_at",
-                  "swap",
-                  "implementation"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "pay_in": {
-                    "anyOf": [
-                      {
-                        "const": "Native",
-                        "type": "string"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "type": "object",
-                        "required": [
-                          "Token"
-                        ],
-                        "properties": {
-                          "Token": {
-                            "minLength": 2,
-                            "maxLength": 256,
-                            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "amount_in": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "settlement_token": {
-                    "anyOf": [
-                      {
-                        "const": "Native",
-                        "type": "string"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "type": "object",
-                        "required": [
-                          "Token"
-                        ],
-                        "properties": {
-                          "Token": {
-                            "minLength": 2,
-                            "maxLength": 256,
-                            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "settlement_recipient": {
-                    "minLength": 2,
-                    "maxLength": 256,
-                    "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                    "type": "string"
-                  },
-                  "min_amount_out": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "fees": {
-                    "type": "array",
-                    "items": {
-                      "additionalProperties": false,
-                      "type": "object",
-                      "required": [
-                        "id",
-                        "recipient",
-                        "amount"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "recipient": {
-                          "minLength": 2,
-                          "maxLength": 256,
-                          "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                          "type": "string"
-                        },
-                        "amount": {
-                          "pattern": "^[0-9]+$",
-                          "maxLength": 78,
-                          "type": "string"
-                        }
-                      }
-                    }
-                  },
-                  "refund_account": {
-                    "minLength": 2,
-                    "maxLength": 256,
-                    "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                    "type": "string"
-                  },
-                  "expires_at": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "swap": {
-                    "additionalProperties": false,
-                    "type": [
-                      "object",
-                      "null"
-                    ],
-                    "required": [
-                      "router",
-                      "pool",
-                      "wrap"
-                    ],
-                    "properties": {
-                      "router": {
-                        "minLength": 2,
-                        "maxLength": 256,
-                        "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                        "type": "string"
-                      },
-                      "pool": {
-                        "anyOf": [
-                          {
-                            "additionalProperties": false,
-                            "type": "object",
-                            "required": [
-                              "Dcl"
-                            ],
-                            "properties": {
-                              "Dcl": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          {
-                            "additionalProperties": false,
-                            "type": "object",
-                            "required": [
-                              "RefV1"
-                            ],
-                            "properties": {
-                              "RefV1": {
-                                "pattern": "^[0-9]+$",
-                                "maxLength": 78,
-                                "type": "string"
-                              }
-                            }
-                          }
-                        ]
-                      },
-                      "wrap": {
-                        "minLength": 2,
-                        "maxLength": 256,
-                        "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "implementation": {
-                    "type": "string"
-                  }
-                }
-              },
-              {
-                "additionalProperties": false,
                 "$id": "#/components/schemas/StellarKiteTransferInput",
                 "type": "object",
                 "required": [
@@ -3041,189 +2858,6 @@
               },
               {
                 "additionalProperties": false,
-                "$id": "#/components/schemas/NearKiteTransferInput",
-                "type": "object",
-                "required": [
-                  "id",
-                  "pay_in",
-                  "amount_in",
-                  "settlement_token",
-                  "settlement_recipient",
-                  "min_amount_out",
-                  "fees",
-                  "refund_account",
-                  "expires_at",
-                  "swap",
-                  "implementation"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "pay_in": {
-                    "anyOf": [
-                      {
-                        "const": "Native",
-                        "type": "string"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "type": "object",
-                        "required": [
-                          "Token"
-                        ],
-                        "properties": {
-                          "Token": {
-                            "minLength": 2,
-                            "maxLength": 256,
-                            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "amount_in": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "settlement_token": {
-                    "anyOf": [
-                      {
-                        "const": "Native",
-                        "type": "string"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "type": "object",
-                        "required": [
-                          "Token"
-                        ],
-                        "properties": {
-                          "Token": {
-                            "minLength": 2,
-                            "maxLength": 256,
-                            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "settlement_recipient": {
-                    "minLength": 2,
-                    "maxLength": 256,
-                    "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                    "type": "string"
-                  },
-                  "min_amount_out": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "fees": {
-                    "type": "array",
-                    "items": {
-                      "additionalProperties": false,
-                      "type": "object",
-                      "required": [
-                        "id",
-                        "recipient",
-                        "amount"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "recipient": {
-                          "minLength": 2,
-                          "maxLength": 256,
-                          "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                          "type": "string"
-                        },
-                        "amount": {
-                          "pattern": "^[0-9]+$",
-                          "maxLength": 78,
-                          "type": "string"
-                        }
-                      }
-                    }
-                  },
-                  "refund_account": {
-                    "minLength": 2,
-                    "maxLength": 256,
-                    "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                    "type": "string"
-                  },
-                  "expires_at": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "swap": {
-                    "additionalProperties": false,
-                    "type": [
-                      "object",
-                      "null"
-                    ],
-                    "required": [
-                      "router",
-                      "pool",
-                      "wrap"
-                    ],
-                    "properties": {
-                      "router": {
-                        "minLength": 2,
-                        "maxLength": 256,
-                        "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                        "type": "string"
-                      },
-                      "pool": {
-                        "anyOf": [
-                          {
-                            "additionalProperties": false,
-                            "type": "object",
-                            "required": [
-                              "Dcl"
-                            ],
-                            "properties": {
-                              "Dcl": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          {
-                            "additionalProperties": false,
-                            "type": "object",
-                            "required": [
-                              "RefV1"
-                            ],
-                            "properties": {
-                              "RefV1": {
-                                "pattern": "^[0-9]+$",
-                                "maxLength": 78,
-                                "type": "string"
-                              }
-                            }
-                          }
-                        ]
-                      },
-                      "wrap": {
-                        "minLength": 2,
-                        "maxLength": 256,
-                        "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "implementation": {
-                    "type": "string"
-                  }
-                }
-              },
-              {
-                "additionalProperties": false,
                 "$id": "#/components/schemas/StellarKiteTransferInput",
                 "type": "object",
                 "required": [
@@ -3822,189 +3456,6 @@
                         "type": "integer"
                       }
                     }
-                  }
-                }
-              },
-              {
-                "additionalProperties": false,
-                "$id": "#/components/schemas/NearKiteTransferInput",
-                "type": "object",
-                "required": [
-                  "id",
-                  "pay_in",
-                  "amount_in",
-                  "settlement_token",
-                  "settlement_recipient",
-                  "min_amount_out",
-                  "fees",
-                  "refund_account",
-                  "expires_at",
-                  "swap",
-                  "implementation"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "pay_in": {
-                    "anyOf": [
-                      {
-                        "const": "Native",
-                        "type": "string"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "type": "object",
-                        "required": [
-                          "Token"
-                        ],
-                        "properties": {
-                          "Token": {
-                            "minLength": 2,
-                            "maxLength": 256,
-                            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "amount_in": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "settlement_token": {
-                    "anyOf": [
-                      {
-                        "const": "Native",
-                        "type": "string"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "type": "object",
-                        "required": [
-                          "Token"
-                        ],
-                        "properties": {
-                          "Token": {
-                            "minLength": 2,
-                            "maxLength": 256,
-                            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "settlement_recipient": {
-                    "minLength": 2,
-                    "maxLength": 256,
-                    "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                    "type": "string"
-                  },
-                  "min_amount_out": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "fees": {
-                    "type": "array",
-                    "items": {
-                      "additionalProperties": false,
-                      "type": "object",
-                      "required": [
-                        "id",
-                        "recipient",
-                        "amount"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "recipient": {
-                          "minLength": 2,
-                          "maxLength": 256,
-                          "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                          "type": "string"
-                        },
-                        "amount": {
-                          "pattern": "^[0-9]+$",
-                          "maxLength": 78,
-                          "type": "string"
-                        }
-                      }
-                    }
-                  },
-                  "refund_account": {
-                    "minLength": 2,
-                    "maxLength": 256,
-                    "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                    "type": "string"
-                  },
-                  "expires_at": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "swap": {
-                    "additionalProperties": false,
-                    "type": [
-                      "object",
-                      "null"
-                    ],
-                    "required": [
-                      "router",
-                      "pool",
-                      "wrap"
-                    ],
-                    "properties": {
-                      "router": {
-                        "minLength": 2,
-                        "maxLength": 256,
-                        "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                        "type": "string"
-                      },
-                      "pool": {
-                        "anyOf": [
-                          {
-                            "additionalProperties": false,
-                            "type": "object",
-                            "required": [
-                              "Dcl"
-                            ],
-                            "properties": {
-                              "Dcl": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          {
-                            "additionalProperties": false,
-                            "type": "object",
-                            "required": [
-                              "RefV1"
-                            ],
-                            "properties": {
-                              "RefV1": {
-                                "pattern": "^[0-9]+$",
-                                "maxLength": 78,
-                                "type": "string"
-                              }
-                            }
-                          }
-                        ]
-                      },
-                      "wrap": {
-                        "minLength": 2,
-                        "maxLength": 256,
-                        "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "implementation": {
-                    "type": "string"
                   }
                 }
               },
@@ -4657,189 +4108,6 @@
                         "type": "integer"
                       }
                     }
-                  }
-                }
-              },
-              {
-                "additionalProperties": false,
-                "$id": "#/components/schemas/NearKiteTransferInput",
-                "type": "object",
-                "required": [
-                  "id",
-                  "pay_in",
-                  "amount_in",
-                  "settlement_token",
-                  "settlement_recipient",
-                  "min_amount_out",
-                  "fees",
-                  "refund_account",
-                  "expires_at",
-                  "swap",
-                  "implementation"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "pay_in": {
-                    "anyOf": [
-                      {
-                        "const": "Native",
-                        "type": "string"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "type": "object",
-                        "required": [
-                          "Token"
-                        ],
-                        "properties": {
-                          "Token": {
-                            "minLength": 2,
-                            "maxLength": 256,
-                            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "amount_in": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "settlement_token": {
-                    "anyOf": [
-                      {
-                        "const": "Native",
-                        "type": "string"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "type": "object",
-                        "required": [
-                          "Token"
-                        ],
-                        "properties": {
-                          "Token": {
-                            "minLength": 2,
-                            "maxLength": 256,
-                            "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                            "type": "string"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "settlement_recipient": {
-                    "minLength": 2,
-                    "maxLength": 256,
-                    "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                    "type": "string"
-                  },
-                  "min_amount_out": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "fees": {
-                    "type": "array",
-                    "items": {
-                      "additionalProperties": false,
-                      "type": "object",
-                      "required": [
-                        "id",
-                        "recipient",
-                        "amount"
-                      ],
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "recipient": {
-                          "minLength": 2,
-                          "maxLength": 256,
-                          "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                          "type": "string"
-                        },
-                        "amount": {
-                          "pattern": "^[0-9]+$",
-                          "maxLength": 78,
-                          "type": "string"
-                        }
-                      }
-                    }
-                  },
-                  "refund_account": {
-                    "minLength": 2,
-                    "maxLength": 256,
-                    "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                    "type": "string"
-                  },
-                  "expires_at": {
-                    "pattern": "^[0-9]+$",
-                    "maxLength": 78,
-                    "type": "string"
-                  },
-                  "swap": {
-                    "additionalProperties": false,
-                    "type": [
-                      "object",
-                      "null"
-                    ],
-                    "required": [
-                      "router",
-                      "pool",
-                      "wrap"
-                    ],
-                    "properties": {
-                      "router": {
-                        "minLength": 2,
-                        "maxLength": 256,
-                        "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                        "type": "string"
-                      },
-                      "pool": {
-                        "anyOf": [
-                          {
-                            "additionalProperties": false,
-                            "type": "object",
-                            "required": [
-                              "Dcl"
-                            ],
-                            "properties": {
-                              "Dcl": {
-                                "type": "string"
-                              }
-                            }
-                          },
-                          {
-                            "additionalProperties": false,
-                            "type": "object",
-                            "required": [
-                              "RefV1"
-                            ],
-                            "properties": {
-                              "RefV1": {
-                                "pattern": "^[0-9]+$",
-                                "maxLength": 78,
-                                "type": "string"
-                              }
-                            }
-                          }
-                        ]
-                      },
-                      "wrap": {
-                        "minLength": 2,
-                        "maxLength": 256,
-                        "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "implementation": {
-                    "type": "string"
                   }
                 }
               },
@@ -5792,7 +5060,6 @@
                   "type": "string",
                   "enum": [
                     "Evm",
-                    "Near",
                     "Stellar",
                     "Gno"
                   ]
@@ -6184,6 +5451,114 @@
           }
         }
       },
+      "x402Offers": {
+        "additionalProperties": false,
+        "$id": "#/components/schemas/x402Offers",
+        "type": "object",
+        "required": [
+          "accepts",
+          "networks"
+        ],
+        "properties": {
+          "accepts": {
+            "type": "array",
+            "items": {
+              "additionalProperties": false,
+              "$id": "#/components/schemas/x402PaymentRequirements",
+              "type": "object",
+              "required": [
+                "scheme",
+                "network",
+                "asset",
+                "amount",
+                "payTo",
+                "maxTimeoutSeconds",
+                "extra"
+              ],
+              "properties": {
+                "scheme": {
+                  "const": "exact",
+                  "type": "string"
+                },
+                "network": {
+                  "type": "string"
+                },
+                "asset": {
+                  "minLength": 2,
+                  "maxLength": 256,
+                  "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
+                  "type": "string"
+                },
+                "amount": {
+                  "pattern": "^[0-9]+$",
+                  "maxLength": 78,
+                  "type": "string"
+                },
+                "payTo": {
+                  "minLength": 2,
+                  "maxLength": 256,
+                  "pattern": "^(0x[0-9a-fA-F]{40}|(?!0x)(([a-z\\d]+[-_])*[a-z\\d]+\\.)*([a-z\\d]+[-_])*[a-z\\d]+|[GC][A-Z2-7]{55}|M[A-Z2-7]{68}|gno\\.land/r/([a-z\\d_-]+/)*[a-z\\d_-]+(\\.[A-Za-z\\d_-]+)?)$",
+                  "type": "string"
+                },
+                "maxTimeoutSeconds": {
+                  "type": "integer"
+                },
+                "extra": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "areFeesSponsored": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "networks": {
+            "type": "object",
+            "patternProperties": {
+              "^(.*)$": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "name",
+                  "icon",
+                  "symbol",
+                  "decimals",
+                  "rpcUrls"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "symbol": {
+                    "type": "string"
+                  },
+                  "decimals": {
+                    "type": "integer"
+                  },
+                  "rpcUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "x402VerifyResult": {
         "additionalProperties": true,
         "$id": "#/components/schemas/x402VerifyResult",
@@ -6315,6 +5690,9 @@
                   "type": "number"
                 },
                 "description": {
+                  "type": "string"
+                },
+                "mimeType": {
                   "type": "string"
                 },
                 "serviceName": {
@@ -6577,7 +5955,6 @@
                   "type": "string",
                   "enum": [
                     "Evm",
-                    "Near",
                     "Stellar",
                     "Gno"
                   ]
@@ -7930,7 +7307,7 @@
                 ],
                 "properties": {
                   "caip2Id": {
-                    "pattern": "^(eip155:[0-9]+|near:(mainnet|testnet)|stellar:(pubnet|testnet)|gno:[a-z0-9-]+)$",
+                    "pattern": "^(eip155:[0-9]+|stellar:(pubnet|testnet)|gno:[a-z0-9-]+)$",
                     "type": "string"
                   }
                 }
@@ -12163,6 +11540,42 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "payTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheme",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 32,
+              "type": "string"
+            }
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "extensions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -12193,6 +11606,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/x402Supported"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/x402/offers": {
+      "post": {
+        "operationId": "x402.offers",
+        "tags": [
+          "x402"
+        ],
+        "summary": "Offers for a price on every network the app takes x402 on",
+        "description": "Opens one Kite offer per network, or reuses one that's still open for the same price, and returns their payment requirements. Call it again before the offers expire: an offer that's about to expire is renewed in the background.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "price",
+                  "currency"
+                ],
+                "properties": {
+                  "price": {
+                    "pattern": "^\\d+(\\.\\d+)?$",
+                    "maxLength": 32,
+                    "type": "string"
+                  },
+                  "currency": {
+                    "pattern": "^[A-Za-z]{3}$",
+                    "type": "string"
+                  },
+                  "networks": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "maxLength": 64,
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/x402Offers"
                 }
               }
             }

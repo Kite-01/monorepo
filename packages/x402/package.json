@@ -1,7 +1,7 @@
 {
   "name": "@kite-01/x402",
   "version": "0.5.2",
-  "description": "x402 middleware that charges per request through a Kite server",
+  "description": "Kite as the facilitator for x402's own resource server and middleware",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -30,16 +30,6 @@
         "default": "./dist/index.cjs"
       }
     },
-    "./hono": {
-      "import": {
-        "types": "./dist/hono.d.ts",
-        "default": "./dist/hono.js"
-      },
-      "require": {
-        "types": "./dist/hono.d.cts",
-        "default": "./dist/hono.cjs"
-      }
-    },
     "./elysia": {
       "import": {
         "types": "./dist/elysia.d.ts",
@@ -48,36 +38,6 @@
       "require": {
         "types": "./dist/elysia.d.cts",
         "default": "./dist/elysia.cjs"
-      }
-    },
-    "./next": {
-      "import": {
-        "types": "./dist/next.d.ts",
-        "default": "./dist/next.js"
-      },
-      "require": {
-        "types": "./dist/next.d.cts",
-        "default": "./dist/next.cjs"
-      }
-    },
-    "./express": {
-      "import": {
-        "types": "./dist/express.d.ts",
-        "default": "./dist/express.js"
-      },
-      "require": {
-        "types": "./dist/express.d.cts",
-        "default": "./dist/express.cjs"
-      }
-    },
-    "./fastify": {
-      "import": {
-        "types": "./dist/fastify.d.ts",
-        "default": "./dist/fastify.js"
-      },
-      "require": {
-        "types": "./dist/fastify.d.cts",
-        "default": "./dist/fastify.cjs"
       }
     },
     "./package.json": "./package.json"
@@ -96,26 +56,10 @@
     "@x402/extensions": "2.32.0"
   },
   "peerDependencies": {
-    "elysia": ">=1",
-    "express": ">=4",
-    "fastify": ">=5",
-    "hono": ">=4",
-    "next": ">=14"
+    "elysia": ">=1.4"
   },
   "peerDependenciesMeta": {
     "elysia": {
-      "optional": true
-    },
-    "express": {
-      "optional": true
-    },
-    "fastify": {
-      "optional": true
-    },
-    "hono": {
-      "optional": true
-    },
-    "next": {
       "optional": true
     }
   },
@@ -123,10 +67,12 @@
     "@kite-01/paywall": "workspace:^",
     "@types/express": "5.0.6",
     "@types/node": "25.9.9",
+    "@x402/evm": "2.32.0",
+    "@x402/express": "2.32.0",
+    "@x402/hono": "2.32.0",
     "elysia": "1.4.32",
     "express": "5.3.0",
-    "fastify": "5.12.8",
     "hono": "4.13.23",
-    "next": "16.4.6"
+    "viem": "2.56.9"
   }
 }
