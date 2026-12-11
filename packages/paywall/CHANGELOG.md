@@ -1,5 +1,11 @@
 # @kite-01/paywall
 
+## 1.1.1
+
+### Patch Changes
+
+- e82c74f: The "Powered by Kite" row now uses the new Kite mark: a line-drawn kite.
+
 ## 1.1.0
 
 ### Minor Changes

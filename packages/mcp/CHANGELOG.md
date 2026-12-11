@@ -1,5 +1,13 @@
 # @kite-01/mcp
 
+## 0.8.2
+
+### Patch Changes
+
+- e82c74f: Tokens carry an optional CoinGecko id, and a chain's USD-pegged token is now optional in the spec: chains without one price their tokens in USD through CoinGecko. Regenerated the SDK and MCP schemas from the updated spec.
+- Updated dependencies [e82c74f]
+  - @kite-01/sdk@3.6.2
+
 ## 0.8.1
 
 ### Patch Changes
