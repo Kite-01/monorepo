@@ -1,5 +1,13 @@
 # @kite-01/mcp
 
+## 0.8.1
+
+### Patch Changes
+
+- f8f4a54: The spec's transfer input union includes the deprecated NEAR shape again, so transfers made before NEAR was removed validate and list instead of failing response validation. Regenerated the SDK and MCP schemas from the updated spec.
+- Updated dependencies [f8f4a54]
+  - @kite-01/sdk@3.6.1
+
 ## 0.8.0
 
 ### Minor Changes
