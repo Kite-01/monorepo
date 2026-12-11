@@ -431,7 +431,10 @@
           },
           "usdPeggedTokenId": {
             "format": "uuid",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "settlementTokenId": {
             "format": "uuid",
@@ -446,7 +449,8 @@
                 "QuickNode",
                 "Thirdweb",
                 "TrustWallet",
-                "NearIntents"
+                "NearIntents",
+                "CoinGecko"
               ]
             }
           },
@@ -459,7 +463,8 @@
                 "QuickNode",
                 "Thirdweb",
                 "TrustWallet",
-                "NearIntents"
+                "NearIntents",
+                "CoinGecko"
               ]
             }
           },
@@ -486,7 +491,14 @@
             "$ref": "#/components/schemas/Token"
           },
           "usdPeggedToken": {
-            "$ref": "#/components/schemas/Token"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Token"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -642,7 +654,14 @@
             "$ref": "#/components/schemas/Token"
           },
           "usdPeggedToken": {
-            "$ref": "#/components/schemas/Token"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Token"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "CCTPPayout": {
             "type": "boolean"
@@ -773,6 +792,7 @@
           "name",
           "version",
           "icon",
+          "coingeckoId",
           "supportsEIP3009",
           "listed",
           "deletedAt",
@@ -815,6 +835,12 @@
               "null"
             ]
           },
+          "coingeckoId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "supportsEIP3009": {
             "type": "boolean"
           },
@@ -851,6 +877,7 @@
           "name",
           "version",
           "icon",
+          "coingeckoId",
           "supportsEIP3009",
           "listed",
           "deletedAt",
@@ -889,6 +916,12 @@
             ]
           },
           "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coingeckoId": {
             "type": [
               "string",
               "null"
@@ -5699,7 +5732,8 @@
               "QuickNode",
               "Thirdweb",
               "TrustWallet",
-              "NearIntents"
+              "NearIntents",
+              "CoinGecko"
             ]
           },
           "action": {
@@ -5707,7 +5741,8 @@
             "enum": [
               "GasSponsor",
               "OnchainNotifier",
-              "CrossChainCheckout"
+              "CrossChainCheckout",
+              "Pricing"
             ]
           },
           "configured": {
@@ -5737,7 +5772,8 @@
                     "QuickNodeEvmContractEvents_EventHashesListName",
                     "QuickNodeWebhookSecurityToken",
                     "ThirdwebSecretKey",
-                    "NearIntentsApiKey"
+                    "NearIntentsApiKey",
+                    "CoinGeckoApiKey"
                   ]
                 },
                 "type": {
@@ -8250,7 +8286,6 @@
                 "required": [
                   "slippageBps",
                   "kiteFactoryAddress",
-                  "usdPeggedTokenId",
                   "settlementTokenId",
                   "onchainNotifierProviders",
                   "gasSponsorProviders"
@@ -8292,7 +8327,10 @@
                   },
                   "usdPeggedTokenId": {
                     "format": "uuid",
-                    "type": "string"
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   },
                   "settlementTokenId": {
                     "format": "uuid",
@@ -8308,7 +8346,8 @@
                         "QuickNode",
                         "Thirdweb",
                         "TrustWallet",
-                        "NearIntents"
+                        "NearIntents",
+                        "CoinGecko"
                       ]
                     }
                   },
@@ -8322,7 +8361,8 @@
                         "QuickNode",
                         "Thirdweb",
                         "TrustWallet",
-                        "NearIntents"
+                        "NearIntents",
+                        "CoinGecko"
                       ]
                     }
                   },
@@ -8492,7 +8532,7 @@
         "tags": [
           "Tokens"
         ],
-        "summary": "Change a token's icon",
+        "summary": "Change a token's icon or CoinGecko id",
         "parameters": [
           {
             "name": "id",
@@ -8510,14 +8550,18 @@
               "schema": {
                 "additionalProperties": false,
                 "type": "object",
-                "required": [
-                  "icon"
-                ],
                 "properties": {
                   "icon": {
                     "format": "uri",
                     "pattern": "^https?://",
                     "maxLength": 2048,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "coingeckoId": {
+                    "maxLength": 128,
                     "type": [
                       "string",
                       "null"
@@ -9853,7 +9897,8 @@
                     "QuickNodeEvmContractEvents_EventHashesListName",
                     "QuickNodeWebhookSecurityToken",
                     "ThirdwebSecretKey",
-                    "NearIntentsApiKey"
+                    "NearIntentsApiKey",
+                    "CoinGeckoApiKey"
                   ]
                 },
                 {

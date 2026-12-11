@@ -55,8 +55,8 @@ img { display: block; }
 
 .powered { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); text-decoration: none; }
 .powered:hover { color: var(--ink); }
-.powered strong { display: flex; align-items: center; gap: 4px; color: rgb(17 17 17 / 0.7); font-weight: 600; }
-.powered svg { width: 16px; height: 16px; }
+.powered strong { display: flex; align-items: center; gap: 3px; color: rgb(17 17 17 / 0.7); font-weight: 600; }
+.powered svg { width: 17px; height: 17px; display: block; }
 
 .title { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; }
 .description { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
