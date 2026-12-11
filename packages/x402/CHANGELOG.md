@@ -1,5 +1,11 @@
 # @kite-01/x402
 
+## 1.1.0
+
+### Minor Changes
+
+- 960396f: Discover the current chains and fetch offers fresh on every 402, keep a failing chain from breaking the whole payment, and accept `networks: { include, exclude }` filters.
+
 ## 1.0.0
 
 ### Major Changes

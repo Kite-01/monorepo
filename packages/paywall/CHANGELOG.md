@@ -1,5 +1,11 @@
 # @kite-01/paywall
 
+## 1.1.0
+
+### Minor Changes
+
+- 960396f: Stop persisting a pending payment in `sessionStorage`; a reload starts a fresh payment, the retry horizon matches Kite's settled-payment window, and the settling toast is gone.
+
 ## 1.0.0
 
 ### Major Changes
