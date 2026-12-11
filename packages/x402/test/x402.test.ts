@@ -1,6 +1,7 @@
 import {
   kiteAccepts,
   kiteResourceServer,
+  type KiteAcceptsOptions,
   type KiteResourceServer,
 } from "../src";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
@@ -52,16 +53,17 @@ const pay = async (send: Send, client = payer()) => {
   };
 };
 
-const hono = (server: KiteResourceServer, status = 200) => {
+const hono = (
+  server: KiteResourceServer,
+  status = 200,
+  accepts: KiteAcceptsOptions = { price: "0.05", currency: "usd" },
+) => {
   const app = new Hono()
     .use(
       honoPayment(
         {
           "GET /post": {
-            accepts: kiteAccepts(server, {
-              price: "0.05",
-              currency: "usd",
-            }),
+            accepts: kiteAccepts(server, accepts),
             description: "Today's article",
           },
         },
@@ -73,6 +75,15 @@ const hono = (server: KiteResourceServer, status = 200) => {
   return (headers?: Record<string, string>) => app.request(url, { headers });
 };
 
+const acceptsOf = async (send: Send) => {
+  const response = await send();
+  expect(response.status).toBe(402);
+
+  return decodePaymentRequiredHeader(
+    response.headers.get("PAYMENT-REQUIRED")!,
+  ).accepts.map((requirement) => requirement.network);
+};
+
 let server: KiteResourceServer;
 
 beforeEach(async () => {
@@ -81,24 +92,117 @@ beforeEach(async () => {
 });
 
 describe("kiteResourceServer", () => {
-  it("offers every network Kite takes x402 on for the app", () => {
-    expect(server.networks).toEqual(["eip155:84532", "stellar:testnet"]);
-  });
-
-  it("refuses a network Kite doesn't take", () => {
-    expect(() =>
-      kiteAccepts(server, {
-        price: "1",
-        currency: "USD",
-        networks: ["eip155:1"],
-      }),
-    ).toThrow("Kite takes no x402 payments on eip155:1");
+  it("offers every network Kite takes x402 on for the app", async () => {
+    expect(await acceptsOf(hono(server))).toEqual([
+      "eip155:84532",
+      "stellar:testnet",
+    ]);
   });
 
   it("refuses a price that isn't positive", () => {
     expect(() => kiteAccepts(server, { price: "0", currency: "USD" })).toThrow(
       "price must be a positive amount",
     );
+  });
+
+  it("picks up a chain enabled after the route was built", async () => {
+    const send = hono(server);
+
+    kite.addNetwork("eip155:8453", {
+      name: "Base",
+      symbol: "USDC",
+      decimals: 6,
+      rpcUrls: [],
+    });
+
+    expect(await acceptsOf(send)).toContain("eip155:8453");
+  });
+});
+
+describe("network filters", () => {
+  it("offers only the included networks", async () => {
+    const send = hono(server, 200, {
+      price: "0.05",
+      currency: "USD",
+      networks: { include: ["stellar:testnet"] },
+    });
+
+    expect(await acceptsOf(send)).toEqual(["stellar:testnet"]);
+  });
+
+  it("leaves out excluded networks and applies to chains added later", async () => {
+    kite.addNetwork("eip155:8453", {
+      name: "Base",
+      symbol: "USDC",
+      decimals: 6,
+      rpcUrls: [],
+    });
+
+    const send = hono(server, 200, {
+      price: "0.05",
+      currency: "USD",
+      networks: { exclude: ["eip155:8453"] },
+    });
+
+    expect(await acceptsOf(send)).toEqual(["eip155:84532", "stellar:testnet"]);
+  });
+
+  it("applies include and a disjoint exclude together", async () => {
+    const send = hono(server, 200, {
+      price: "0.05",
+      currency: "USD",
+      networks: {
+        include: ["eip155:84532"],
+        exclude: ["stellar:testnet"],
+      },
+    });
+
+    expect(await acceptsOf(send)).toEqual(["eip155:84532"]);
+  });
+
+  it("throws when an id is in both include and exclude", async () => {
+    const send = hono(server, 200, {
+      price: "1",
+      currency: "USD",
+      networks: {
+        include: ["eip155:84532"],
+        exclude: ["eip155:84532"],
+      },
+    });
+
+    const response = await send();
+    expect(response.status).toBe(500);
+  });
+
+  it("throws when include names a network Kite doesn't take", async () => {
+    const send = hono(server, 200, {
+      price: "1",
+      currency: "USD",
+      networks: { include: ["eip155:1"] },
+    });
+
+    const response = await send();
+    expect(response.status).toBe(500);
+  });
+
+  it("ignores an unknown exclude", async () => {
+    const send = hono(server, 200, {
+      price: "0.05",
+      currency: "USD",
+      networks: { exclude: ["eip155:1"] },
+    });
+
+    expect(await acceptsOf(send)).toEqual(["eip155:84532", "stellar:testnet"]);
+  });
+
+  it("treats an empty include as no restriction", async () => {
+    const send = hono(server, 200, {
+      price: "0.05",
+      currency: "USD",
+      networks: { include: [] },
+    });
+
+    expect(await acceptsOf(send)).toEqual(["eip155:84532", "stellar:testnet"]);
   });
 });
 
@@ -133,6 +237,7 @@ describe("with x402's own middleware", () => {
           kite: {
             price: "0.05",
             currency: "USD",
+            maxTimeoutSeconds: 120,
             network: expect.objectContaining({ name: "Base Sepolia" }),
           },
         },
@@ -145,18 +250,12 @@ describe("with x402's own middleware", () => {
     ]);
   });
 
-  it("asks Kite once for every network's offer", async () => {
-    const send = hono(server);
-    await send();
-    await send();
+  it("leaves out a network Kite can't offer right now", async () => {
+    kite.drop("stellar:testnet");
 
-    expect(kite.x402.offers).toHaveBeenCalledTimes(1);
-    expect(kite.x402.offers).toHaveBeenCalledWith({
-      body: {
-        price: "0.05",
-        currency: "USD",
-      },
-    });
+    const required = await acceptsOf(hono(server));
+
+    expect(required).toEqual(["eip155:84532"]);
   });
 
   it("settles a payment once the route has answered", async () => {

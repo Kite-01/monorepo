@@ -40,9 +40,11 @@ app.get("/article", (req, res) => res.send("Paid content"));
 
 Everything else is x402's: route patterns, `description`, `mimeType`, `unpaidResponseBody`, hooks and extensions such as `declareDiscoveryExtension` from `@x402/extensions/bazaar`. `@x402/hono`, `@x402/next` and the other official packages take the same `server`.
 
-- `kiteResourceServer({ baseUrl, auth })` returns x402's `x402ResourceServer`, with Kite as its facilitator, Kite's `exact` scheme on every network the app takes x402 on, and the Bazaar and payment-identifier extensions registered. The API key needs the `x402` scope. It asks Kite once which networks those are, so restart after turning x402 on for another chain.
+- `kiteResourceServer({ baseUrl, auth })` returns x402's `x402ResourceServer`, with Kite as its facilitator, Kite's `exact` scheme on every network the app takes x402 on, and the Bazaar and payment-identifier extensions registered. The API key needs the `x402` scope. Turning x402 on for another chain in the dashboard needs no restart: each 402 asks Kite for the current chains and offers.
 
-- `kiteAccepts(server, { price, currency, networks? })` is a route's `accepts`: one option per network, priced in any currency Kite prices payment links in, such as USD or GBP. Kite converts the price to each chain's settlement token the way it prices payment links. Pass `networks`, as CAIP-2 ids, to offer fewer.
+- `kiteAccepts(server, { price, currency, networks? })` is a route's `accepts`: one option per network, priced in any currency Kite prices payment links in, such as USD or GBP. Kite converts the price to each chain's settlement token the way it prices payment links. `networks` takes `{ include?, exclude? }`: `include` narrows the live list, while `exclude` removes chains from it and also covers chains enabled later. An id in both `include` and `exclude` throws. Every 402 asks Kite for fresh offers; nothing is cached between requests.
+
+If Kite can't make an offer on one chain at that moment, the other chains are still offered in the 402 instead of the whole payment failing.
 
 ## Browsers
 

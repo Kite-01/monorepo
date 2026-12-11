@@ -131,92 +131,14 @@ export const mount = (options: AppOptions) => {
     step: "choose",
   };
 
-  const pendingKey = `kite-paywall-pending:${url}`;
   let pendingSignature: string | null = null;
 
-  const storedPending = () => {
-    let raw: string | null = null;
-
-    try {
-      raw = globalThis.sessionStorage?.getItem(pendingKey) ?? null;
-    } catch {
-      return null;
-    }
-
-    if (!raw) {
-      return null;
-    }
-
-    try {
-      const parsed = JSON.parse(raw) as {
-        signature?: unknown;
-        wallet?: WalletSummary;
-      };
-
-      if (typeof parsed?.signature === "string") {
-        return {
-          signature: parsed.signature,
-          wallet: parsed.wallet,
-        };
-      }
-    } catch {
-      // a bare signature from an older page
-    }
-
-    return { signature: raw };
-  };
-
-  const rememberSignature = (signature: string, wallet?: WalletSummary) => {
+  const rememberSignature = (signature: string) => {
     pendingSignature = signature;
-    try {
-      globalThis.sessionStorage?.setItem(
-        pendingKey,
-        JSON.stringify(
-          wallet
-            ? {
-                signature,
-                wallet: {
-                  name: wallet.name,
-                  address: wallet.address,
-                  icon: wallet.icon,
-                },
-              }
-            : { signature },
-        ),
-      );
-    } catch {
-      return;
-    }
   };
 
   const forgetSignature = () => {
     pendingSignature = null;
-    try {
-      globalThis.sessionStorage?.removeItem(pendingKey);
-    } catch {
-      return;
-    }
-  };
-
-  const pendingAccepted = (signature: string) => {
-    try {
-      const payment = decodePaymentSignatureHeader(signature);
-      if (payment.x402Version !== 2 || !payment.accepted) {
-        return null;
-      }
-
-      if (
-        payment.resource?.url &&
-        required.resource?.url &&
-        payment.resource.url !== required.resource.url
-      ) {
-        return null;
-      }
-
-      return payment.accepted;
-    } catch {
-      return null;
-    }
   };
 
   const open = options.open ?? ((href: string) => location.replace(href));
@@ -309,7 +231,7 @@ export const mount = (options: AppOptions) => {
   };
 
   const signatureDeadline = (signature: string) => {
-    const cap = Date.now() + 10 * 60_000;
+    const cap = Date.now() + 5 * 60_000;
 
     try {
       const payment = decodePaymentSignatureHeader(signature) as {
@@ -409,7 +331,7 @@ export const mount = (options: AppOptions) => {
         accepted,
         payload,
         attempts: 1,
-        onSignature: (encoded) => rememberSignature(encoded, summary),
+        onSignature: rememberSignature,
       });
 
       if (result.kind === "paid") {
@@ -443,17 +365,6 @@ export const mount = (options: AppOptions) => {
         set({ step: "review", accepted, wallet }, messageOf(caught));
       }
     }
-  };
-
-  const resumePending = async (signature: string, wallet?: WalletSummary) => {
-    const accepted = pendingAccepted(signature);
-    if (!accepted) {
-      forgetSignature();
-      return;
-    }
-
-    pendingSignature = signature;
-    await settleSignature(signature, accepted, wallet);
   };
 
   const chainIcon = (network: string, className: string) => {
@@ -1013,22 +924,6 @@ export const mount = (options: AppOptions) => {
   };
 
   const render = () => {
-    const toast =
-      state.step === "settling"
-        ? h(
-            "div",
-            { className: "toast", role: "status" },
-            markup(icons.loader, state.waiting ? "spin" : ""),
-            h(
-              "span",
-              {},
-              state.waiting
-                ? "Settling...hang tight!"
-                : "Still settling, reload to check",
-            ),
-          )
-        : null;
-
     root.replaceChildren(
       h(
         "div",
@@ -1053,15 +948,9 @@ export const mount = (options: AppOptions) => {
             h("strong", {}, markup(kiteMark), "Kite"),
           ),
         ),
-        toast,
       ),
     );
   };
 
   render();
-
-  const pending = storedPending();
-  if (pending) {
-    void resumePending(pending.signature, pending.wallet);
-  }
 };

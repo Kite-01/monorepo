@@ -12,8 +12,6 @@ import {
 import { type Kite } from "@kite-01/sdk";
 
 export class KiteFacilitatorClient implements FacilitatorClient {
-  private supported?: Promise<SupportedResponse>;
-
   constructor(
     readonly kite: Kite,
     private readonly options: { pendingRetries?: number } = {},
@@ -78,15 +76,12 @@ export class KiteFacilitatorClient implements FacilitatorClient {
     }
   };
 
-  getSupported = (): Promise<SupportedResponse> => {
-    this.supported ??= this.kite.x402
+  getSupported = async (): Promise<SupportedResponse> => {
+    return this.kite.x402
       .supported()
       .then(({ data }) => data as SupportedResponse)
       .catch((error) => {
-        this.supported = undefined;
         throw this.#failure(error);
       });
-
-    return this.supported;
   };
 }

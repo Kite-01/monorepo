@@ -2,7 +2,15 @@ import { vi } from "vitest";
 
 export const USDC = "0x036CbD53842c5426634e9294593f2b4f8D6B9b28";
 
-const networks = {
+type NetworkDisplay = {
+  name: string;
+  icon?: string;
+  symbol: string;
+  decimals: number;
+  rpcUrls: string[];
+};
+
+const networks: Record<string, NetworkDisplay> = {
   "eip155:84532": {
     name: "Base Sepolia",
     icon: "https://icons.test/base.png",
@@ -32,8 +40,21 @@ type Body = Record<string, any>;
 export const stubKite = () => {
   let opened = 0;
   const offers = new Map<string, number>();
+  const dropped = new Set<string>();
+  const added = new Map<string, NetworkDisplay>();
+  const allNetworks = () => {
+    return {
+      ...networks,
+      ...Object.fromEntries(added),
+    };
+  };
 
-  const offerFor = (network: keyof typeof networks, price: string) => {
+  const offerFor = (network: string, price: string) => {
+    const display = allNetworks()[network];
+    if (!display) {
+      throw new Error(`No stub display for ${network}`);
+    }
+
     const key = `${network} ${price}`;
     if (!offers.has(key)) {
       offers.set(key, ++opened);
@@ -46,9 +67,7 @@ export const stubKite = () => {
       scheme: "exact" as const,
       network,
       asset: evm ? USDC : "CUSDC",
-      amount: String(
-        Math.round(Number(price) * 10 ** networks[network].decimals),
-      ),
+      amount: String(Math.round(Number(price) * 10 ** display.decimals)),
       payTo: evm
         ? `0x${id.toString(16).padStart(40, "0")}`
         : `G${"A".repeat(54)}${id}`,
@@ -59,10 +78,15 @@ export const stubKite = () => {
 
   const stub = {
     renew: () => offers.clear(),
+    drop: (network: string) => dropped.add(network),
+    restore: () => dropped.clear(),
+    addNetwork: (network: string, display: NetworkDisplay) => {
+      return added.set(network, display);
+    },
     x402: {
       supported: vi.fn(async () => ({
         data: {
-          kinds: Object.keys(networks).map((network) => ({
+          kinds: Object.keys(allNetworks()).map((network) => ({
             x402Version: 2,
             scheme: "exact",
             network,
@@ -73,14 +97,13 @@ export const stubKite = () => {
         },
       })),
       offers: vi.fn(async ({ body }: { body: Body }) => {
-        const asked = (body.networks ?? Object.keys(networks)) as Array<
-          keyof typeof networks
-        >;
+        const asked = (body.networks ?? Object.keys(allNetworks())) as string[];
+        const offered = asked.filter((network) => !dropped.has(network));
         return {
           data: {
-            accepts: asked.map((network) => offerFor(network, body.price)),
+            accepts: offered.map((network) => offerFor(network, body.price)),
             networks: Object.fromEntries(
-              asked.map((network) => [network, networks[network]]),
+              offered.map((network) => [network, allNetworks()[network]]),
             ),
           },
         };

@@ -35,10 +35,19 @@ export type KiteAcceptsOptions = {
    * @example USD
    **/
   currency: string;
-  /**
-   * Limit the offers to these CAIP-2 networks. Defaults to every network Kite offers.
-   */
-  networks?: string[];
+  networks?: {
+    /**
+     * Offer only these CAIP-2 networks.
+     */
+    include?: string[];
+    /**
+     * Leave these CAIP-2 networks out. Applies to every otherwise allowed
+     * network, so it also excludes chains that are turned on later.
+     *
+     * An id in both `include` and `exclude` is a contradiction and throws.
+     */
+    exclude?: string[];
+  };
 };
 
 export type KiteNetworkDisplay = {
@@ -52,5 +61,6 @@ export type KiteNetworkDisplay = {
 export type KiteExtra = {
   price: string;
   currency: string;
+  maxTimeoutSeconds: number;
   network: KiteNetworkDisplay;
 };

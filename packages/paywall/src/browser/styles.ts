@@ -190,16 +190,6 @@ img { display: block; }
 }
 .primary:hover:enabled { background: rgb(17 17 17 / 0.85); }
 .primary:disabled { opacity: 0.5; }
-.toast {
-  position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 50;
-  display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 32px); white-space: nowrap;
-  padding: 8px 15px; border-radius: 999px; background: var(--ink); color: #fff;
-  font-size: 13px; font-weight: 500;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); animation: toast-in 200ms ease-out;
-}
-.toast svg { width: 16px; height: 16px; flex: none; }
-@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -8px); } }
-
 .error {
   display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 12px 14px; border-radius: 12px;
   background: rgb(239 68 68 / 0.08); color: var(--danger); font-size: 13px; overflow-wrap: anywhere;

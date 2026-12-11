@@ -3,7 +3,6 @@ import {
   decodePaymentSignatureHeader,
   encodePaymentRequiredHeader,
   encodePaymentResponseHeader,
-  encodePaymentSignatureHeader,
 } from "@x402/core/http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { base, gno, required, solana, stellar } from "./fixtures";
@@ -80,7 +79,6 @@ beforeEach(() => {
   document.body.innerHTML = "";
   root = document.createElement("div");
   document.body.append(root);
-  globalThis.sessionStorage?.clear();
   vi.clearAllMocks();
 });
 
@@ -559,12 +557,10 @@ describe("paywall page", () => {
 
       // the first send, then the first confirmation poll
       expect(fetch).toHaveBeenCalledTimes(2);
-      expect(root.textContent).toContain("Settling..");
-      expect(root.querySelector(".toast")?.textContent).toBe(
-        "Settling...hang tight!",
-      );
-      expect(root.textContent).not.toContain("3/3");
-      expect(root.querySelector(".option")).toBeNull();
+      expect(
+        root.querySelector('[aria-label="Waiting for confirmation"]'),
+      ).toBeTruthy();
+
       // the review fields stay put while it settles
       expect(root.textContent).toContain("Test wallet");
       expect(root.textContent).toContain("0.5 USDC");
@@ -572,92 +568,10 @@ describe("paywall page", () => {
       await vi.advanceTimersByTimeAsync(15_000);
       expect(fetch).toHaveBeenCalledTimes(5);
 
-      const stored = globalThis.sessionStorage.getItem(
-        `kite-paywall-pending:${url}`,
-      );
-
-      expect(stored).toBeTruthy();
-      const pending = JSON.parse(stored!) as {
-        signature: string;
-        wallet?: { name: string };
-      };
-      expect(decodePaymentSignatureHeader(pending.signature).accepted).toEqual(
-        base,
-      );
-      expect(pending.wallet?.name).toBe("Test wallet");
-
       await vi.advanceTimersByTimeAsync(10 * 60_000);
 
-      expect(root.textContent).toContain("Still settling");
+      expect(root.querySelector('[aria-label="Still settling"]')).toBeTruthy();
       expect(root.textContent).toContain("Test wallet");
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("resumes a settling payment after a reload without signing again", async () => {
-    vi.useFakeTimers();
-    try {
-      const fetch = vi
-        .fn()
-        .mockResolvedValueOnce(pendingResponse())
-        .mockResolvedValueOnce(
-          new Response("<h1>The article</h1>", {
-            headers: {
-              "content-type": "text/html",
-            },
-          }),
-        );
-
-      vi.stubGlobal("fetch", fetch);
-      const replaceDocument = vi.fn();
-      const url = "https://blog.test/article";
-      const signature = encodePaymentSignatureHeader({
-        x402Version: 2,
-        resource: required([base]).resource,
-        accepted: base,
-        payload: {
-          signature: "0xsig",
-        },
-      });
-
-      globalThis.sessionStorage.setItem(
-        `kite-paywall-pending:${url}`,
-        JSON.stringify({
-          signature,
-          wallet: {
-            name: "Test wallet",
-            address: "0x2222222222222222222222222222222222222222",
-          },
-        }),
-      );
-
-      mount({
-        root,
-        paymentRequired: required([base]),
-        config,
-        url,
-        replaceDocument,
-      });
-
-      await flushMicrotasks();
-
-      expect(fetch).toHaveBeenCalledTimes(1);
-      expect(wallet.pay).not.toHaveBeenCalled();
-      expect(connect).not.toHaveBeenCalled();
-      expect(root.textContent).toContain("Settling..");
-      // the wallet saved with the signature survives the reload; its
-      // balance can't be re-read, so that row is omitted rather than stale
-      expect(root.textContent).toContain("Test wallet");
-      expect(root.textContent).not.toContain("N/A");
-
-      await vi.advanceTimersByTimeAsync(5_000);
-      await flushMicrotasks();
-
-      expect(replaceDocument).toHaveBeenCalledWith("<h1>The article</h1>");
-      expect(
-        globalThis.sessionStorage.getItem(`kite-paywall-pending:${url}`),
-      ).toBeNull();
     } finally {
       vi.useRealTimers();
     }
