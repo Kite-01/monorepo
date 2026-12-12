@@ -1,5 +1,11 @@
 # @kite-01/x402
 
+## 2.0.0
+
+### Major Changes
+
+- f2ffed9: Updated exports and documentation
+
 ## 1.1.0
 
 ### Minor Changes
