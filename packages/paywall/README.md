@@ -13,13 +13,19 @@ npm install @kite-01/paywall
 Build it as you would `@x402/paywall`, and pass it as the middleware's paywall:
 
 ```ts
-import { createPaywall, kiteEvm, kiteStellar } from "@kite-01/paywall";
-import { kiteAccepts, kiteResourceServer } from "@kite-01/x402";
+import {
+  createPaywall,
+  evmPaywall,
+  stellarPaywall,
+  gnoPaywall,
+} from "@kite-01/paywall";
+import { accepts, x402ResourceServer } from "@kite-01/x402";
 import { paymentMiddleware } from "@x402/express";
 
 const paywall = createPaywall()
-  .withNetwork(kiteEvm)
-  .withNetwork(kiteStellar)
+  .withNetwork(evmPaywall)
+  .withNetwork(stellarPaywall)
+  .withNetwork(gnoPaywall)
   .withConfig({ appName: "My blog" })
   .build();
 

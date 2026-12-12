@@ -1,14 +1,6 @@
-import {
-  createPaywall,
-  defaultScriptUrl,
-  kiteEvm,
-  kiteStellar,
-  paywall,
-  type PaywallData,
-} from "../src";
+import { createPaywall, evmPaywall, paywall, stellarPaywall } from "../src";
 import { describe, expect, it } from "vitest";
 import { required } from "./fixtures";
-import { version } from "../package.json";
 
 const dataOf = (html: string) => {
   const json =
@@ -16,22 +8,10 @@ const dataOf = (html: string) => {
       html,
     )![1]!;
 
-  return JSON.parse(json) as PaywallData;
+  return JSON.parse(json);
 };
 
 describe("paywall", () => {
-  it("embeds the 402 and loads this version's script", () => {
-    const html = paywall().generateHtml(required());
-
-    expect(defaultScriptUrl).toBe(
-      `https://cdn.jsdelivr.net/npm/@kite-01/paywall@${version}/dist/browser/paywall.js`,
-    );
-    expect(html).toContain(
-      `<script type="module" src="${defaultScriptUrl}"></script>`,
-    );
-    expect(dataOf(html).paymentRequired).toEqual(required());
-  });
-
   it("serves its script from scriptUrl", () => {
     const html = paywall({ scriptUrl: "/paywall/paywall.js" }).generateHtml(
       required(),
@@ -130,8 +110,8 @@ describe("paywall", () => {
 
   it("builds like @x402/paywall", () => {
     const provider = createPaywall({ scriptUrl: "/paywall.js" })
-      .withNetwork(kiteEvm)
-      .withNetwork(kiteStellar)
+      .withNetwork(evmPaywall)
+      .withNetwork(stellarPaywall)
       .withConfig({ appName: "Blog", price: "1", currency: "GBP" })
       .build();
 

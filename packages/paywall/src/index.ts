@@ -1,11 +1,3 @@
-export type {
-  NetworkDisplay,
-  PageConfig,
-  PaywallConfig,
-  PaywallData,
-  PaywallProvider,
-} from "./types";
-
 import {
   type NetworkDisplay,
   type PageConfig,
@@ -16,7 +8,7 @@ import {
 import { type PaymentRequired } from "@x402/core/types";
 import { version } from "../package.json";
 
-export type PaywallOptions = {
+type PaywallOptions = {
   /**
    * Where the browser loads the page's script from. It defaults to this
    * version on jsDelivr. Set it only to serve the script yourself, such as
@@ -33,21 +25,21 @@ export type PaywallNetwork = {
 };
 
 /** EVM chains, through RainbowKit. */
-export const kiteEvm: PaywallNetwork = {
+export const evmPaywall: PaywallNetwork = {
   family: "eip155",
 };
 
 /** Stellar, through Stellar Wallets Kit. */
-export const kiteStellar: PaywallNetwork = {
+export const stellarPaywall: PaywallNetwork = {
   family: "stellar",
 };
 
 /** Gno.land, through Adena. */
-export const kiteGno: PaywallNetwork = {
+export const gnoPaywall: PaywallNetwork = {
   family: "gno",
 };
 
-export const defaultScriptUrl = `https://cdn.jsdelivr.net/npm/@kite-01/paywall@${version}/dist/browser/paywall.js`;
+const defaultScriptUrl = `https://cdn.jsdelivr.net/npm/@kite-01/paywall@${version}/dist/browser/paywall.js`;
 
 const escapeHtml = (value: string) => {
   return value
@@ -201,8 +193,8 @@ class PaywallBuilder {
 }
 
 /**
- * Builds the paywall the same way as `@x402/paywall`:
- * `createPaywall().withNetwork(kiteEvm).withConfig({ appName }).build()`.
+ *
+ * `createPaywall().withNetwork(evmPaywall).withConfig({ appName }).build()`.
  */
 export const createPaywall = (options: PaywallOptions = {}) => {
   return new PaywallBuilder(options);

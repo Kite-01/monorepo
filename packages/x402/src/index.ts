@@ -5,16 +5,16 @@ import {
   type SupportedKind,
 } from "@x402/core/types";
 import { type KiteAcceptsOptions, type KiteServerOptions } from "./types";
+import { x402ResourceServer as _x402ResourceServer } from "@x402/core/server";
 import { paymentIdentifierResourceServerExtension } from "@x402/extensions/payment-identifier";
 import { priceOf, paidFor, resolveNetworks } from "./utils";
 import { bazaarResourceServerExtension } from "@x402/extensions/bazaar";
 import { KiteFacilitatorClient } from "./facilitator.client";
-import { x402ResourceServer } from "@x402/core/server";
-import { Kite, KiteError } from "@kite-01/sdk";
 import { KiteExactScheme } from "./exact.scheme";
 import { KiteOffers } from "./offers";
+import { Kite } from "@kite-01/sdk";
 
-export type KiteResourceServer = x402ResourceServer & {
+export type Kite_x402ResourceServer = _x402ResourceServer & {
   kite: Kite;
   offers: KiteOffers;
 };
@@ -58,9 +58,9 @@ const familyOf = (network: string) => {
     : undefined;
 };
 
-export const kiteResourceServer = async (
+export const x402ResourceServer = async (
   options: KiteServerOptions,
-): Promise<KiteResourceServer> => {
+): Promise<Kite_x402ResourceServer> => {
   const kite = new Kite({
     baseUrl: options.baseUrl.replace(/\/$/, ""),
     auth: options.auth,
@@ -68,7 +68,7 @@ export const kiteResourceServer = async (
 
   const facilitator = new KiteFacilitatorClient(kite, options);
   const offers = new KiteOffers(kite);
-  const server = new x402ResourceServer(facilitator)
+  const server = new _x402ResourceServer(facilitator)
     .registerExtension(bazaarResourceServerExtension)
     .registerExtension(paymentIdentifierResourceServerExtension);
 
@@ -239,11 +239,11 @@ export const kiteResourceServer = async (
   return Object.assign(server, {
     kite,
     offers,
-  }) as KiteResourceServer;
+  }) as Kite_x402ResourceServer;
 };
 
-export const kiteAccepts = (
-  _server: KiteResourceServer,
+export const accepts = (
+  _server: Kite_x402ResourceServer,
   options: KiteAcceptsOptions,
 ): KitePaymentOption[] => {
   const price = priceOf(options.price);
@@ -267,6 +267,3 @@ export const kiteAccepts = (
     },
   ];
 };
-
-export type { KiteAcceptsOptions, KiteServerOptions } from "./types";
-export { KiteError };

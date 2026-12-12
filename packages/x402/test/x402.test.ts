@@ -1,8 +1,7 @@
 import {
-  kiteAccepts,
-  kiteResourceServer,
-  type KiteAcceptsOptions,
-  type KiteResourceServer,
+  accepts,
+  x402ResourceServer,
+  type Kite_x402ResourceServer,
 } from "../src";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { options, stubKite, USDC, type StubKite } from "./stub";
@@ -14,6 +13,7 @@ import { x402Client, x402HTTPClient } from "@x402/core/client";
 import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { Hono } from "hono";
 import express from "express";
+import type { KiteAcceptsOptions } from "../src/types";
 
 let kite: StubKite;
 
@@ -54,16 +54,16 @@ const pay = async (send: Send, client = payer()) => {
 };
 
 const hono = (
-  server: KiteResourceServer,
+  server: Kite_x402ResourceServer,
   status = 200,
-  accepts: KiteAcceptsOptions = { price: "0.05", currency: "usd" },
+  opts: KiteAcceptsOptions = { price: "0.05", currency: "usd" },
 ) => {
   const app = new Hono()
     .use(
       honoPayment(
         {
           "GET /post": {
-            accepts: kiteAccepts(server, accepts),
+            accepts: accepts(server, opts),
             description: "Today's article",
           },
         },
@@ -84,14 +84,14 @@ const acceptsOf = async (send: Send) => {
   ).accepts.map((requirement) => requirement.network);
 };
 
-let server: KiteResourceServer;
+let server: Kite_x402ResourceServer;
 
 beforeEach(async () => {
   kite = stubKite();
-  server = await kiteResourceServer(options);
+  server = await x402ResourceServer(options);
 });
 
-describe("kiteResourceServer", () => {
+describe("Kite x402ResourceServer", () => {
   it("offers every network Kite takes x402 on for the app", async () => {
     expect(await acceptsOf(hono(server))).toEqual([
       "eip155:84532",
@@ -100,7 +100,7 @@ describe("kiteResourceServer", () => {
   });
 
   it("refuses a price that isn't positive", () => {
-    expect(() => kiteAccepts(server, { price: "0", currency: "USD" })).toThrow(
+    expect(() => accepts(server, { price: "0", currency: "USD" })).toThrow(
       "price must be a positive amount",
     );
   });
@@ -339,7 +339,7 @@ describe("with x402's own middleware", () => {
         expressPayment(
           {
             "GET /post": {
-              accepts: kiteAccepts(server, {
+              accepts: accepts(server, {
                 price: "0.05",
                 currency: "USD",
               }),
