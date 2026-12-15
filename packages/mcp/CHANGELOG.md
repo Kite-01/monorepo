@@ -1,5 +1,13 @@
 # @kite-01/mcp
 
+## 0.8.3
+
+### Patch Changes
+
+- 753dcee: Add the optional `exclude` network list to `x402.offers`, matching the server's scoped x402 offers.
+- Updated dependencies [753dcee]
+  - @kite-01/sdk@3.6.3
+
 ## 0.8.2
 
 ### Patch Changes
