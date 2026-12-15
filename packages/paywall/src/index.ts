@@ -170,8 +170,13 @@ class PaywallBuilder {
           ),
         };
 
-        const heading = "Payment Required";
-        const description = paymentRequired.resource?.description;
+        const heading =
+          paymentRequired.resource?.description ?? "Payment Required";
+        const description =
+          paymentRequired.resource?.description ??
+          (data.config.price !== undefined && data.config.currency
+            ? `Pay ${data.config.price} ${data.config.currency} to access this content.`
+            : "Pay to access this content.");
 
         return `
           <!doctype html>
