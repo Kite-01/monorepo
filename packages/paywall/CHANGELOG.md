@@ -1,5 +1,13 @@
 # @kite-01/paywall
 
+## 2.0.1
+
+### Patch Changes
+
+- 753dcee: Add an eye button beside the wallet balance on the review step so a payer can hide it from onlookers; the eye-off icon marks the hidden state.
+- 753dcee: Pay offers from other facilitators too: when an offer has no `extra.kite`, the page reads the EVM chain name and the token's symbol and decimals from the chain, and fills in Stellar and Gno amounts from their standard assets.
+- 753dcee: The paywall page's title, description and Open Graph tags now describe the resource and its price instead of always saying "Payment Required".
+
 ## 2.0.0
 
 ### Major Changes
