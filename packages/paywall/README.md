@@ -36,7 +36,7 @@ app.use(paymentMiddleware(routes, server, undefined, paywall));
 - `withConfig()` takes x402's `PaywallConfig`. `appName` is the name wallets show when the payer connects; the page itself names the merchant by its own address, so no config can make it pose as another site, and `appLogo` isn't shown.
 - `paywall()` is `createPaywall().build()`.
 
-The headline price and each chain's name, icon and token come from the offers' `extra.kite`, which [`@kite-01/x402`](../x402) adds. With other facilitators, pass them in the config: `price`, `currency` and `networks`, by CAIP-2 id. The provider has the same `generateHtml(paymentRequired, config)` shape as `@x402/core`'s, so `httpServer.registerPaywallProvider(paywall)` works too.
+The headline price and each chain's name, icon and token come from the offers' `extra.kite`, which [`@kite-01/x402`](../x402) adds. Offers from other facilitators still pay: the page reads EVM chain names and token symbol/decimals from the chain (and knows Stellar and Gno amounts), and `price`, `currency` and `networks` in the config override any of it. The provider has the same `generateHtml(paymentRequired, config)` shape as `@x402/core`'s, so `httpServer.registerPaywallProvider(paywall)` works too.
 
 On top of x402's own paywall, the page lets the payer pick any chain in `accepts`, pays on Stellar and Gno.land as well as EVM, and keeps polling while Kite answers `settlement_pending`.
 

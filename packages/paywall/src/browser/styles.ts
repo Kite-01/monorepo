@@ -177,6 +177,16 @@ img { display: block; }
 .row .value .tile { display: flex; align-items: center; justify-content: center; background: var(--ink); color: #fff; }
 .row .value .tile svg { width: 12px; height: 12px; }
 .row .value .spin { color: var(--muted); }
+.row .value .balance { display: inline-flex; align-items: center; gap: 4px; }
+.balance-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; margin: 0 -4px 0 0;
+  border: none; border-radius: 999px; background: none; color: var(--muted);
+}
+.balance-toggle:hover { background: var(--soft); color: var(--ink); }
+.balance-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.balance-toggle svg { width: 16px; height: 16px; }
+.balance-toggle > span { display: flex; }
 .due { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); }
 .due .label { font-size: 14px; font-weight: 500; }
 .due .amount { text-align: right; }

@@ -13,6 +13,7 @@ import { canPay, familyNames, familyOf, loadFamily } from "./families";
 import { submit, submitSignature, type Submitted } from "../wallets/submit";
 import { decodePaymentSignatureHeader } from "@x402/core/http";
 import { WalletError, type Wallet } from "./wallet";
+import { resolveDisplays } from "./metadata";
 import { type PageConfig } from "../types";
 import { icons, kiteMark } from "./icons";
 import { styles } from "./styles";
@@ -171,6 +172,7 @@ export const mount = (options: AppOptions) => {
   const picked = new Set<string>();
   let menuOpen = false;
   const balances = new Map<Wallet, Balance>();
+  let balanceHidden = false;
 
   const closeMenu = () => {
     if (!menuOpen) return;
@@ -281,6 +283,8 @@ export const mount = (options: AppOptions) => {
           { step: "choose" },
           required.error ?? "The payment was refused. Try again.",
         );
+
+        refreshDisplays();
         return;
       }
 
@@ -347,6 +351,7 @@ export const mount = (options: AppOptions) => {
           { step: "choose" },
           required.error ?? "The payment was refused. Try again.",
         );
+        refreshDisplays();
         return;
       }
 
@@ -547,7 +552,25 @@ export const mount = (options: AppOptions) => {
           h(
             "span",
             { className: "value" },
-            balanceText(accepted, wallet.balance),
+            h(
+              "span",
+              { className: "balance" },
+              balanceHidden ? "******" : balanceText(accepted, wallet.balance),
+              h(
+                "button",
+                {
+                  className: "balance-toggle",
+                  type: "button",
+                  "aria-label": balanceHidden ? "Show balance" : "Hide balance",
+                  "aria-pressed": String(balanceHidden),
+                  onclick: () => {
+                    balanceHidden = !balanceHidden;
+                    render();
+                  },
+                },
+                markup(balanceHidden ? icons.eyeOff : icons.eye),
+              ),
+            ),
           ),
         ),
       (amount || price) &&
@@ -952,5 +975,17 @@ export const mount = (options: AppOptions) => {
     );
   };
 
+  const refreshDisplays = () => {
+    void resolveDisplays(required, config).then(
+      (changed) => {
+        if (changed) {
+          render();
+        }
+      },
+      () => {},
+    );
+  };
+
   render();
+  refreshDisplays();
 };

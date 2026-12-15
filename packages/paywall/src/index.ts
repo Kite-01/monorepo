@@ -170,6 +170,9 @@ class PaywallBuilder {
           ),
         };
 
+        const heading = "Payment Required";
+        const description = paymentRequired.resource?.description;
+
         return `
           <!doctype html>
           <html lang="en">
@@ -177,7 +180,11 @@ class PaywallBuilder {
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width, initial-scale=1" />
               <meta name="robots" content="noindex" />
-              <title>Payment Required</title>
+              <meta name="description" content="${escapeHtml(description)}" />
+              <meta property="og:title" content="${escapeHtml(heading)}" />
+              <meta property="og:description" content="${escapeHtml(description)}" />
+              <meta property="og:type" content="website" />
+              <title>${escapeHtml(heading)}</title>
               <script type="application/json" id="kite-paywall">${scriptJson(data)}</script>
               <script type="module" src="${escapeHtml(scriptUrl)}"></script>
             </head>

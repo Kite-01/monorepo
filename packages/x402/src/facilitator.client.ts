@@ -11,6 +11,18 @@ import {
 } from "@x402/core/types";
 import { type Kite } from "@kite-01/sdk";
 
+const withoutKite = (
+  requirements: PaymentRequirements | undefined,
+): PaymentRequirements | undefined => {
+  if (!requirements?.extra || !Object.hasOwn(requirements.extra, "kite")) {
+    return requirements;
+  }
+
+  const extra = { ...requirements.extra };
+  delete extra.kite;
+  return { ...requirements, extra };
+};
+
 export class KiteFacilitatorClient implements FacilitatorClient {
   constructor(
     readonly kite: Kite,
@@ -30,17 +42,30 @@ export class KiteFacilitatorClient implements FacilitatorClient {
     return new FacilitatorResponseError(`Kite: ${message}`);
   };
 
+  #request = (
+    paymentPayload: PaymentPayload,
+    paymentRequirements: PaymentRequirements,
+  ) => {
+    const accepted = withoutKite(paymentPayload.accepted);
+
+    return {
+      x402Version: paymentPayload.x402Version,
+      paymentPayload: {
+        ...paymentPayload,
+        ...(accepted ? { accepted } : {}),
+      },
+      paymentRequirements:
+        withoutKite(paymentRequirements) ?? paymentRequirements,
+    };
+  };
+
   verify = async (
     paymentPayload: PaymentPayload,
     paymentRequirements: PaymentRequirements,
   ): Promise<VerifyResponse> => {
     try {
       const { data } = await this.kite.x402.verify({
-        body: {
-          x402Version: paymentPayload.x402Version,
-          paymentPayload,
-          paymentRequirements,
-        },
+        body: this.#request(paymentPayload, paymentRequirements),
       });
 
       return data as VerifyResponse;
@@ -54,15 +79,12 @@ export class KiteFacilitatorClient implements FacilitatorClient {
     paymentRequirements: PaymentRequirements,
   ): Promise<SettleResponse> => {
     const retries = this.options.pendingRetries ?? 3;
+    const body = this.#request(paymentPayload, paymentRequirements);
 
     try {
       for (let attempt = 0; ; attempt++) {
         const { data } = await this.kite.x402.settle({
-          body: {
-            x402Version: paymentPayload.x402Version,
-            paymentPayload,
-            paymentRequirements,
-          },
+          body,
         });
 
         if (data.errorReason !== "settlement_pending" || attempt >= retries) {

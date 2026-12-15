@@ -23,6 +23,10 @@ vi.mock("../src/browser/families", async (importOriginal) => ({
   loadFamily: vi.fn(async () => ({ connect })),
 }));
 
+vi.mock("../src/browser/metadata", () => ({
+  resolveDisplays: vi.fn(async () => false),
+}));
+
 const config = {
   price: "0.01",
   currency: "USD",
@@ -278,6 +282,36 @@ describe("paywall page", () => {
     );
   });
 
+  it("hides and shows the wallet's balance", async () => {
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config,
+      url: "https://blog.test/article",
+    });
+    click(root, "Base Sepolia");
+    await settle();
+
+    const toggle = () =>
+      root.querySelector<HTMLButtonElement>(".balance-toggle")!;
+    expect(toggle().getAttribute("aria-label")).toBe("Hide balance");
+    expect(toggle().getAttribute("aria-pressed")).toBe("false");
+    expect(root.querySelectorAll(".row")[2]!.textContent).toBe(
+      "Balance0.5 USDC",
+    );
+
+    toggle().click();
+    expect(root.querySelectorAll(".row")[2]!.textContent).toBe("Balance******");
+    expect(toggle().getAttribute("aria-label")).toBe("Show balance");
+    expect(toggle().getAttribute("aria-pressed")).toBe("true");
+
+    toggle().click();
+    expect(root.querySelectorAll(".row")[2]!.textContent).toBe(
+      "Balance0.5 USDC",
+    );
+    expect(toggle().getAttribute("aria-label")).toBe("Hide balance");
+  });
+
   it("formats the balance, and holds Pay until it's known", async () => {
     let resolve!: (balance: bigint) => void;
     vi.mocked(wallet.balance).mockReturnValueOnce(
@@ -410,6 +444,46 @@ describe("paywall page", () => {
       ).accepted,
     ).toEqual(base);
     expect(replaceDocument).toHaveBeenCalledWith("<h1>The article</h1>");
+  });
+
+  it("pays an offer from another facilitator and fills in its display", async () => {
+    const { resolveDisplays } = await import("../src/browser/metadata");
+    vi.mocked(resolveDisplays).mockImplementationOnce(
+      async (_required, cfg) => {
+        cfg.networks = {
+          [base.network]: { name: "Base Sepolia", symbol: "USDC", decimals: 6 },
+        };
+        return true;
+      },
+    );
+
+    const fetch = vi.fn(
+      async () =>
+        new Response("<h1>Standard x402</h1>", {
+          headers: { "content-type": "text/html" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const replaceDocument = vi.fn();
+
+    mount({
+      root,
+      paymentRequired: required([base]),
+      config: {},
+      url: "https://other.test/article",
+      replaceDocument,
+    });
+    await flushMicrotasks();
+
+    click(root, "Base Sepolia");
+    await settle();
+    expect(root.textContent).toContain("0.01 USDC");
+
+    click(root, "Pay");
+    await settle();
+
+    expect(wallet.pay).toHaveBeenCalledWith(base);
+    expect(replaceDocument).toHaveBeenCalledWith("<h1>Standard x402</h1>");
   });
 
   it("opens a JSON response as a blob", async () => {

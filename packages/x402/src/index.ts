@@ -165,10 +165,22 @@ export const x402ResourceServer = async (
         }
       }
 
+      const overlap = include?.find((network) => exclude?.includes(network));
+      if (overlap) {
+        failures.push(
+          new Error(`${overlap} is in both include and exclude; pick one`),
+        );
+        continue;
+      }
+
       let offersOn: Map<string, PaymentRequirements>;
 
       try {
-        offersOn = await offers.current(accept.price, accept.currency);
+        offersOn = await offers.current(
+          accept.price,
+          accept.currency,
+          accept.networks,
+        );
       } catch (error) {
         failures.push(error);
         continue;

@@ -1,16 +1,34 @@
-import { type KiteExtra, type KiteNetworkDisplay } from "./types";
+import {
+  type KiteAcceptsOptions,
+  type KiteExtra,
+  type KiteNetworkDisplay,
+} from "./types";
 import { type PaymentRequirements, type Network } from "@x402/core/types";
 import { type Kite } from "@kite-01/sdk";
 
 export class KiteOffers {
   constructor(readonly kite: Kite) {}
 
-  current = async (price: string, currency: string, networks?: string[]) => {
+  current = async (
+    price: string,
+    currency: string,
+    networks?: string[] | KiteAcceptsOptions["networks"],
+  ) => {
+    const list = Array.isArray(networks) ? networks : undefined;
+    const scope = networks && !Array.isArray(networks) ? networks : undefined;
+    const include = list?.length
+      ? list
+      : scope?.include?.length
+        ? scope.include
+        : undefined;
+    const exclude = scope?.exclude?.length ? scope.exclude : undefined;
+
     const { data } = await this.kite.x402.offers({
       body: {
         price,
         currency,
-        ...(networks ? { networks } : {}),
+        ...(include ? { networks: include } : {}),
+        ...(exclude ? { exclude } : {}),
       },
     });
 

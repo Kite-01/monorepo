@@ -12429,6 +12429,15 @@
                       "maxLength": 64,
                       "type": "string"
                     }
+                  },
+                  "exclude": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "maxLength": 64,
+                      "type": "string"
+                    }
                   }
                 }
               }

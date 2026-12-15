@@ -48,7 +48,7 @@ If Kite can't make an offer on one chain at that moment, the other chains are st
 
 ## Browsers
 
-Pass a paywall as the middleware's fourth argument, and a browser gets a page to pay from instead of the JSON 402. [`@kite-01/paywall`](../paywall) lists every chain in the offer, with each chain's name, icon and token and the price as you set it, which Kite adds to each offer's `extra.kite`:
+Pass a paywall as the middleware's fourth argument, and a browser gets a page to pay from instead of the JSON 402. [`@kite-01/paywall`](../paywall) lists every chain in the offer, with each chain's name, icon and token and the price as you set it.
 
 ```ts
 import { createPaywall } from "@kite-01/paywall";

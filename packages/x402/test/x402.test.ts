@@ -160,6 +160,25 @@ describe("network filters", () => {
     expect(await acceptsOf(send)).toEqual(["eip155:84532"]);
   });
 
+  it("asks Kite for offers scoped to the route's networks", async () => {
+    const send = hono(server, 200, {
+      price: "0.05",
+      currency: "USD",
+      networks: {
+        include: ["stellar:testnet"],
+        exclude: ["eip155:84532"],
+      },
+    });
+
+    expect(await acceptsOf(send)).toEqual(["stellar:testnet"]);
+    expect(kite.x402.offers.mock.calls.at(-1)![0].body).toMatchObject({
+      price: "0.05",
+      currency: "USD",
+      networks: ["stellar:testnet"],
+      exclude: ["eip155:84532"],
+    });
+  });
+
   it("throws when an id is in both include and exclude", async () => {
     const send = hono(server, 200, {
       price: "1",
@@ -273,6 +292,25 @@ describe("with x402's own middleware", () => {
         payTo: `0x${"1".padStart(40, "0")}`,
       },
     });
+  });
+
+  it("keeps Kite's paywall data out of what the facilitator receives", async () => {
+    const { paid } = await pay(hono(server));
+
+    expect(paid.status).toBe(200);
+    const verifyBody = kite.x402.verify.mock.calls[0]![0].body;
+    const settleBody = kite.x402.settle.mock.calls[0]![0].body;
+
+    for (const body of [verifyBody, settleBody]) {
+      expect(body.paymentRequirements.extra).toEqual({
+        name: "USDC",
+        version: "2",
+      });
+      expect(body.paymentPayload.accepted.extra).toEqual({
+        name: "USDC",
+        version: "2",
+      });
+    }
   });
 
   it("doesn't charge for a route that failed", async () => {

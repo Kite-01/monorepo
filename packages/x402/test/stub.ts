@@ -98,7 +98,10 @@ export const stubKite = () => {
       })),
       offers: vi.fn(async ({ body }: { body: Body }) => {
         const asked = (body.networks ?? Object.keys(allNetworks())) as string[];
-        const offered = asked.filter((network) => !dropped.has(network));
+        const excluded = new Set((body.exclude ?? []) as string[]);
+        const offered = asked.filter(
+          (network) => !dropped.has(network) && !excluded.has(network),
+        );
         return {
           data: {
             accepts: offered.map((network) => offerFor(network, body.price)),
