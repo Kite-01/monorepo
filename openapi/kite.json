@@ -11393,6 +11393,78 @@
         }
       }
     },
+    "/api/transfers/{id}/resolve": {
+      "post": {
+        "operationId": "transfers.resolve",
+        "tags": [
+          "Transfers"
+        ],
+        "summary": "Settle or refund a failed x402 transfer held for manual resolution",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "settle",
+                      "refund"
+                    ]
+                  },
+                  "useGasSponsor": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Response for status 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "Settled",
+                        "Processing",
+                        "Refunded"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/transfers/{id}/recover/balance": {
       "post": {
         "operationId": "transfers.recoverBalance",
