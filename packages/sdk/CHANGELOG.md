@@ -1,5 +1,11 @@
 # @kite-01/sdk
 
+## 3.6.4
+
+### Patch Changes
+
+- 2003eea: Add `transfers.resolve` for settling or refunding a failed x402 transfer whose funds are held for manual resolution.
+
 ## 3.6.3
 
 ### Patch Changes
