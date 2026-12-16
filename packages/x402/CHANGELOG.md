@@ -1,5 +1,13 @@
 # @kite-01/x402
 
+## 2.0.1
+
+### Patch Changes
+
+- 753dcee: Keep Kite's `extra.kite` paywall data out of verify and settle requests: the facilitator client now removes it from both the payment requirements and the payload's accepted requirement. Route network scopes are sent to Kite when offers are requested instead, so routes with different scopes keep separate offers.
+- Updated dependencies [753dcee]
+  - @kite-01/sdk@3.6.3
+
 ## 2.0.0
 
 ### Major Changes

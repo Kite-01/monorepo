@@ -1,5 +1,11 @@
 # @kite-01/sdk
 
+## 3.6.3
+
+### Patch Changes
+
+- 753dcee: Add the optional `exclude` network list to `x402.offers`, matching the server's scoped x402 offers.
+
 ## 3.6.2
 
 ### Patch Changes
