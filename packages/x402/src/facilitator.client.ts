@@ -47,6 +47,8 @@ export class KiteFacilitatorClient implements FacilitatorClient {
     paymentRequirements: PaymentRequirements,
   ) => {
     const accepted = withoutKite(paymentPayload.accepted);
+    const kite = paymentRequirements.extra?.kite as
+      { price?: string; currency?: string } | undefined;
 
     return {
       x402Version: paymentPayload.x402Version,
@@ -56,6 +58,9 @@ export class KiteFacilitatorClient implements FacilitatorClient {
       },
       paymentRequirements:
         withoutKite(paymentRequirements) ?? paymentRequirements,
+      ...(kite?.price && kite.currency
+        ? { offer: { price: kite.price, currency: kite.currency } }
+        : {}),
     };
   };
 

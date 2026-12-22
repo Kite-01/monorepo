@@ -12627,6 +12627,25 @@
                   },
                   "paymentPayload": {},
                   "paymentRequirements": {},
+                  "offer": {
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                      "price",
+                      "currency"
+                    ],
+                    "properties": {
+                      "price": {
+                        "pattern": "^\\d+(\\.\\d+)?$",
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "currency": {
+                        "pattern": "^[A-Za-z]{3}$",
+                        "type": "string"
+                      }
+                    }
+                  },
                   "resource": {
                     "additionalProperties": false,
                     "type": "object",
@@ -12717,6 +12736,25 @@
                   },
                   "paymentPayload": {},
                   "paymentRequirements": {},
+                  "offer": {
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                      "price",
+                      "currency"
+                    ],
+                    "properties": {
+                      "price": {
+                        "pattern": "^\\d+(\\.\\d+)?$",
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "currency": {
+                        "pattern": "^[A-Za-z]{3}$",
+                        "type": "string"
+                      }
+                    }
+                  },
                   "resource": {
                     "additionalProperties": false,
                     "type": "object",

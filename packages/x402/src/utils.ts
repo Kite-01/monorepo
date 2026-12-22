@@ -1,4 +1,18 @@
-import { decodePaymentSignatureHeader } from "@x402/core/http";
+import {
+  decodePaymentSignatureHeader,
+  type HTTPRequestContext,
+} from "@x402/core/http";
+
+export const resolveValue = async <T>(
+  value: T | ((context: HTTPRequestContext) => T | Promise<T>),
+  context: unknown,
+): Promise<T> => {
+  return typeof value === "function"
+    ? await (value as (context: HTTPRequestContext) => T | Promise<T>)(
+        context as HTTPRequestContext,
+      )
+    : value;
+};
 
 export const priceOf = (price: number | string) => {
   const value = String(price);

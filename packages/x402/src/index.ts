@@ -4,10 +4,15 @@ import {
   type Price,
   type SupportedKind,
 } from "@x402/core/types";
-import { type KiteAcceptsOptions, type KiteServerOptions } from "./types";
+import {
+  type KiteAcceptsCurrency,
+  type KiteAcceptsOptions,
+  type KiteAcceptsPrice,
+  type KiteServerOptions,
+} from "./types";
+import { paidFor, priceOf, resolveNetworks, resolveValue } from "./utils";
 import { x402ResourceServer as _x402ResourceServer } from "@x402/core/server";
 import { paymentIdentifierResourceServerExtension } from "@x402/extensions/payment-identifier";
-import { priceOf, paidFor, resolveNetworks } from "./utils";
 import { bazaarResourceServerExtension } from "@x402/extensions/bazaar";
 import { KiteFacilitatorClient } from "./facilitator.client";
 import { KiteExactScheme } from "./exact.scheme";
@@ -22,8 +27,8 @@ export type Kite_x402ResourceServer = _x402ResourceServer & {
 const KiteAccept = Symbol("kiteAccept");
 
 type KiteAcceptSpec = {
-  price: string;
-  currency: string;
+  price: KiteAcceptsPrice;
+  currency: KiteAcceptsCurrency;
   networks?: KiteAcceptsOptions["networks"];
 };
 
@@ -135,6 +140,22 @@ export const x402ResourceServer = async (
         continue;
       }
 
+      let price: string;
+      let currency: string;
+
+      try {
+        price = priceOf(
+          await resolveValue<string | number>(accept.price, context),
+        );
+
+        currency = (
+          await resolveValue<string>(accept.currency, context)
+        ).toUpperCase();
+      } catch (error) {
+        failures.push(error);
+        continue;
+      }
+
       const accepted = paidFor(paymentHeader);
       const include = accept.networks?.include;
       const exclude = accept.networks?.exclude;
@@ -145,6 +166,15 @@ export const x402ResourceServer = async (
 
       if (accepted && acceptedAllowed) {
         try {
+          const extra = {
+            ...accepted.extra,
+            kite: {
+              ...(accepted.extra?.kite as object | undefined),
+              price,
+              currency,
+            },
+          };
+
           requirements.push(
             ...(await server.buildPaymentRequirements({
               scheme: "exact",
@@ -153,10 +183,10 @@ export const x402ResourceServer = async (
               price: {
                 amount: accepted.amount,
                 asset: accepted.asset,
-                extra: accepted.extra,
+                extra,
               },
               maxTimeoutSeconds: accepted.maxTimeoutSeconds,
-              extra: accepted.extra,
+              extra,
             })),
           );
           continue;
@@ -176,11 +206,7 @@ export const x402ResourceServer = async (
       let offersOn: Map<string, PaymentRequirements>;
 
       try {
-        offersOn = await offers.current(
-          accept.price,
-          accept.currency,
-          accept.networks,
-        );
+        offersOn = await offers.current(price, currency, accept.networks);
       } catch (error) {
         failures.push(error);
         continue;
@@ -258,8 +284,14 @@ export const accepts = (
   _server: Kite_x402ResourceServer,
   options: KiteAcceptsOptions,
 ): KitePaymentOption[] => {
-  const price = priceOf(options.price);
-  const currency = options.currency.toUpperCase();
+  const price =
+    typeof options.price === "function"
+      ? options.price
+      : priceOf(options.price);
+  const currency =
+    typeof options.currency === "function"
+      ? options.currency
+      : options.currency.toUpperCase();
 
   return [
     {

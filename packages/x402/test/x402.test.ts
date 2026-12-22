@@ -225,6 +225,77 @@ describe("network filters", () => {
   });
 });
 
+describe("dynamic price and currency", () => {
+  it("prices each request from the request context", async () => {
+    const send = hono(server, 200, {
+      price: (ctx) => ctx.adapter.getHeader("x-price") ?? "0.05",
+      currency: "usd",
+    });
+
+    const first = await send({ "x-price": "0.25" });
+    expect(first.status).toBe(402);
+    expect(
+      decodePaymentRequiredHeader(first.headers.get("PAYMENT-REQUIRED")!)
+        .accepts[0],
+    ).toMatchObject({ amount: "250000" });
+
+    await send({ "x-price": "0.5" });
+    expect(kite.x402.offers.mock.calls.at(-1)![0].body).toMatchObject({
+      price: "0.5",
+      currency: "USD",
+    });
+  });
+
+  it("resolves the currency per request and uppercases it", async () => {
+    const send = hono(server, 200, {
+      price: "0.25",
+      currency: (ctx) => ctx.adapter.getHeader("x-currency") ?? "usd",
+    });
+
+    await send({ "x-currency": "gbp" });
+    expect(kite.x402.offers.mock.calls.at(-1)![0].body).toMatchObject({
+      price: "0.25",
+      currency: "GBP",
+    });
+  });
+
+  it("sends the resolved price and currency as the offer when settling", async () => {
+    const send = hono(server, 200, {
+      price: (ctx) => ctx.adapter.getHeader("x-price") ?? "0.05",
+      currency: "usd",
+    });
+    const client = payer();
+    const unpaid = await send({ "x-price": "0.25" });
+    const required = client.getPaymentRequiredResponse(
+      (name) => unpaid.headers.get(name)!,
+      await unpaid.json(),
+    );
+    const payment = await client.createPaymentPayload(required);
+    const paid = await send({
+      ...client.encodePaymentSignatureHeader(payment),
+      "x-price": "0.25",
+    });
+
+    expect(paid.status).toBe(200);
+    expect(kite.x402.verify).toHaveBeenCalledTimes(1);
+    expect(kite.x402.settle).toHaveBeenCalledTimes(1);
+    expect(kite.x402.settle.mock.calls[0]![0].body).toMatchObject({
+      offer: { price: "0.25", currency: "USD" },
+      paymentRequirements: { amount: "250000" },
+    });
+  });
+
+  it("refuses an invalid dynamic price", async () => {
+    const send = hono(server, 200, {
+      price: (ctx) => ctx.adapter.getHeader("x-price") ?? "0.05",
+      currency: "USD",
+    });
+
+    const response = await send({ "x-price": "0" });
+    expect(response.status).toBe(500);
+  });
+});
+
 describe("with x402's own middleware", () => {
   it("answers the standard 402 with Kite's offers", async () => {
     const response = await hono(server)();
@@ -310,7 +381,147 @@ describe("with x402's own middleware", () => {
         name: "USDC",
         version: "2",
       });
+      expect(body.offer).toEqual({ price: "0.05", currency: "USD" });
     }
+  });
+
+  it("refuses an offer for a cheaper route", async () => {
+    const app = new Hono()
+      .use(
+        honoPayment(
+          {
+            "GET /cheap": {
+              accepts: accepts(server, { price: "0.05", currency: "USD" }),
+              description: "Cheap",
+            },
+            "GET /dear": {
+              accepts: accepts(server, { price: "50", currency: "USD" }),
+              description: "Dear",
+            },
+          },
+          server,
+        ),
+      )
+      .get("/cheap", (c) => c.text("cheap"))
+      .get("/dear", (c) => c.text("dear"));
+
+    const send = (path: string) => (headers?: Record<string, string>) =>
+      app.request(`http://localhost${path}`, { headers });
+    const client = payer();
+    const unpaid = await send("/cheap")();
+    const required = client.getPaymentRequiredResponse(
+      (name) => unpaid.headers.get(name),
+      await unpaid.json(),
+    );
+    const payment = await client.createPaymentPayload(required);
+
+    const response = await send("/dear")(
+      client.encodePaymentSignatureHeader(payment),
+    );
+
+    expect(response.status).toBe(402);
+    expect(kite.x402.verify).not.toHaveBeenCalled();
+    expect(kite.x402.settle).not.toHaveBeenCalled();
+  });
+
+  it("sends the route's price when accepted extra was edited", async () => {
+    const app = new Hono()
+      .use(
+        honoPayment(
+          {
+            "GET /cheap": {
+              accepts: accepts(server, { price: "0.05", currency: "USD" }),
+              description: "Cheap",
+            },
+            "GET /dear": {
+              accepts: accepts(server, { price: "50", currency: "USD" }),
+              description: "Dear",
+            },
+          },
+          server,
+        ),
+      )
+      .get("/cheap", (c) => c.text("cheap"))
+      .get("/dear", (c) => c.text("dear"));
+
+    const send = (path: string) => (headers?: Record<string, string>) =>
+      app.request(`http://localhost${path}`, { headers });
+    const client = payer();
+    const unpaid = await send("/cheap")();
+    const required = client.getPaymentRequiredResponse(
+      (name) => unpaid.headers.get(name),
+      await unpaid.json(),
+    );
+    const payment = await client.createPaymentPayload(required);
+    const accepted = payment.accepted as {
+      extra?: { kite?: { price?: string } };
+    };
+    accepted.extra!.kite!.price = "50";
+
+    const response = await send("/dear")(
+      client.encodePaymentSignatureHeader(payment),
+    );
+
+    expect(response.status).toBe(200);
+    expect(kite.x402.verify).toHaveBeenCalledTimes(1);
+    expect(kite.x402.settle).toHaveBeenCalledTimes(1);
+    const bodies = [
+      kite.x402.verify.mock.calls[0]![0].body,
+      kite.x402.settle.mock.calls[0]![0].body,
+    ];
+
+    for (const body of bodies) {
+      expect(body.paymentRequirements.extra).toEqual({
+        name: "USDC",
+        version: "2",
+      });
+      expect(body.paymentPayload.accepted.extra).toEqual({
+        name: "USDC",
+        version: "2",
+      });
+      expect(body.offer).toEqual({ price: "50", currency: "USD" });
+    }
+  });
+
+  it("forwards the offer for a standard price and payTo route", async () => {
+    const offer = (await server.offers.current("0.05", "USD")).get(
+      "eip155:84532",
+    )!;
+    const app = new Hono()
+      .use(
+        honoPayment(
+          {
+            "GET /post": {
+              accepts: {
+                scheme: "exact",
+                network: "eip155:84532",
+                payTo: async () => offer.payTo,
+                price: async () => ({
+                  amount: offer.amount,
+                  asset: offer.asset,
+                  extra: offer.extra,
+                }),
+                maxTimeoutSeconds: offer.maxTimeoutSeconds,
+                extra: offer.extra,
+              },
+              description: "Today's article",
+            },
+          },
+          server,
+        ),
+      )
+      .get("/post", (c) => c.text("post"));
+
+    const { paid } = await pay((headers) => app.request(url, { headers }));
+
+    expect(paid.status).toBe(200);
+    expect(await paid.text()).toBe("post");
+    expect(kite.x402.verify).toHaveBeenCalledTimes(1);
+    expect(kite.x402.settle).toHaveBeenCalledTimes(1);
+    expect(kite.x402.verify.mock.calls[0]![0].body.offer).toEqual({
+      price: "0.05",
+      currency: "USD",
+    });
   });
 
   it("doesn't charge for a route that failed", async () => {

@@ -1,3 +1,4 @@
+import { type HTTPRequestContext } from "@x402/core/http";
 import { type KiteAuth } from "@kite-01/sdk";
 
 export type KiteServerOptions = {
@@ -22,19 +23,29 @@ export type KiteServerOptions = {
   pendingRetries?: number;
 };
 
+export type KiteAcceptsPrice =
+  | number
+  | string
+  | ((
+      context: HTTPRequestContext,
+    ) => number | string | Promise<number | string>);
+
+export type KiteAcceptsCurrency =
+  string | ((context: HTTPRequestContext) => string | Promise<string>);
+
 export type KiteAcceptsOptions = {
   /**
    * Per request, in `currency`
    *
    * @example "0.05"
    */
-  price: number | string;
+  price: KiteAcceptsPrice;
   /**
    * Any currency provided Kite instance prices payment links in
    *
    * @example USD
    **/
-  currency: string;
+  currency: KiteAcceptsCurrency;
   networks?: {
     /**
      * Offer only these CAIP-2 networks.
