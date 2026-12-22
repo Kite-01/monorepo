@@ -1,5 +1,11 @@
 # @kite-01/sdk
 
+## 3.6.5
+
+### Patch Changes
+
+- 2dba006: Add the optional `offer` price and currency to x402 verify and settle requests.
+
 ## 3.6.4
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @kite-01/mcp
 
+## 0.8.5
+
+### Patch Changes
+
+- 2dba006: Add the optional `offer` price and currency to x402 verify and settle requests.
+- Updated dependencies [2dba006]
+  - @kite-01/sdk@3.6.5
+
 ## 0.8.4
 
 ### Patch Changes
